@@ -184,8 +184,9 @@ function estimateFlyerItemHeightPt(a: Announcement, s: ScaleParams): number {
   const text = stripLeadingTitle(rawText, a.title);
   const dateLabel = formatDateTimeList(a);
 
-  let h = s.titleFontSize * 1.1 + s.titleMarginBottom;
-  if (dateLabel || a.ministry) h += Math.max(s.dateFontSize, s.contactFontSize) * 1.1 + 1;
+  // Date/ministry sit beside the title on its own row now, not stacked
+  // underneath it, so they no longer add a line of their own here.
+  let h = Math.max(s.titleFontSize, dateLabel || a.ministry ? s.dateFontSize : 0) * 1.1 + s.titleMarginBottom;
   if (text) h += estimateWrappedLines(text, s.bodyFontSize, PAGE_CONTENT_WIDTH_PT) * s.bodyFontSize * 1.4;
   if (a.contact_info) h += s.contactFontSize * 1.2 + s.contactMarginTop;
   h += s.itemPadV * 72 * 2; // top + bottom item padding
@@ -248,9 +249,9 @@ function buildFlyerHTML(items: Announcement[], today: string, bathroomVariant: b
         return `
           <div style="display:flex;gap:${s.gap}in;padding:${s.itemPadV}in 0;${border}align-items:flex-start;">
             <div style="flex:1;min-width:0;">
-              <div style="margin-bottom:${s.titleMarginBottom}pt;">
+              <div style="margin-bottom:${s.titleMarginBottom}pt;display:flex;justify-content:space-between;align-items:baseline;gap:8pt;flex-wrap:wrap;">
                 <div style="font-family:${FLYER_FONT};font-size:${s.titleFontSize}pt;font-weight:700;color:#172B2C;letter-spacing:-0.01em;line-height:1.1;">${title}</div>
-                <div style="margin-top:1pt;line-height:1.1;display:flex;gap:4pt;align-items:center;flex-wrap:wrap;">
+                <div style="line-height:1.1;display:flex;gap:4pt;align-items:center;flex-wrap:wrap;flex-shrink:0;">
                   ${dateSpan}
                   ${ministryTag}
                 </div>
@@ -318,14 +319,14 @@ function FlyerPagePreview({ announcements, today, bathroomVariant }: {
           return (
             <div key={a.id} style={{ display: 'flex', gap: `${s.gap}in`, padding: `${s.itemPadV}in 0`, borderBottom: i < active.length - 1 ? `1pt solid #172B2C` : 'none', alignItems: 'flex-start' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ marginBottom: `${s.titleMarginBottom}pt` }}>
+                <div style={{ marginBottom: `${s.titleMarginBottom}pt`, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8pt', flexWrap: 'wrap' }}>
                   <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.titleFontSize}pt`, fontWeight: 700, color: '#172B2C', letterSpacing: '-0.01em', lineHeight: 1.1 }}>
                     {a.title}
                   </div>
                   {(formatDateTimeList(a, today) || a.ministry) && (
-                    <div style={{ marginTop: '1pt', lineHeight: 1.1, display: 'flex', gap: '4pt', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ lineHeight: 1.1, display: 'flex', gap: '4pt', alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
                       {formatDateTimeList(a, today) && (
-                        <span style={{ fontFamily: FLYER_FONT, fontSize: `${s.dateFontSize}pt`, fontWeight: 700, color: ACCENT, letterSpacing: '0.05em' }}>
+                        <span style={{ fontFamily: FLYER_FONT, fontSize: `${s.dateFontSize}pt`, fontWeight: 700, color: ACCENT, letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
                           {formatDateTimeList(a, today)}
                         </span>
                       )}
