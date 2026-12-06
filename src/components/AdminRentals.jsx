@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FiCalendar, FiUser, FiMail, FiPhone, FiDollarSign, FiMapPin, FiChevronDown, FiChevronUp, FiTrash2, FiSave, FiInbox, FiHome, FiPrinter, FiArchive, FiRotateCcw, FiAlertTriangle } from 'react-icons/fi';
+import { FiCalendar, FiUser, FiMail, FiPhone, FiDollarSign, FiMapPin, FiChevronDown, FiChevronUp, FiTrash2, FiSave, FiInbox, FiHome, FiPrinter, FiArchive, FiRotateCcw, FiAlertTriangle, FiSend } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
 import supabase from '../lib/supabase';
 import { useSupabaseCrud } from '../hooks/useSupabaseCrud';
@@ -181,10 +181,11 @@ function PriceBreakdown({ breakdown }) {
   );
 }
 
-function RentalCard({ r, conflicts, onDelete, onToggleArchive, onSaveNotes }) {
+function RentalCard({ r, conflicts, onDelete, onToggleArchive, onSaveNotes, onResendEmail }) {
   const [expanded, setExpanded] = useState(false);
   const [notesDraft, setNotesDraft] = useState(r.notes || '');
   const [savingNotes, setSavingNotes] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
   const notesDirty = notesDraft !== (r.notes || '');
 
   const handleSaveNotes = async () => {
@@ -193,6 +194,15 @@ function RentalCard({ r, conflicts, onDelete, onToggleArchive, onSaveNotes }) {
       await onSaveNotes(r.id, notesDraft);
     } finally {
       setSavingNotes(false);
+    }
+  };
+
+  const handleResendEmail = async () => {
+    setSendingEmail(true);
+    try {
+      await onResendEmail(r);
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -312,6 +322,9 @@ function RentalCard({ r, conflicts, onDelete, onToggleArchive, onSaveNotes }) {
               Signed {r.signature_name} &middot; {r.signature_date} &middot; Submitted {formatDate(r.created_at, { month: 'short', day: 'numeric', year: 'numeric' })}
             </p>
             <div className="flex items-center gap-2">
+              <button onClick={handleResendEmail} disabled={sendingEmail} className="admin-btn-edit" title="Resend confirmation & notification emails">
+                <SafeIcon icon={FiSend} className="h-4 w-4" />
+              </button>
               <button onClick={() => printRentalDetails(r)} className="admin-btn-edit" title="Print">
                 <SafeIcon icon={FiPrinter} className="h-4 w-4" />
               </button>
@@ -468,6 +481,21 @@ const AdminRentals = () => {
     }
   };
 
+  // Re-invokes the same edge function the original submission fired, with
+  // that request's own stored data - re-sends both the renter's
+  // confirmation and the staff notification, in case either was missed
+  // (spam filter, typo caught after the fact, etc.).
+  const handleResendEmail = async (r) => {
+    try {
+      const { error } = await supabase.functions.invoke('send-rental-email', { body: r });
+      if (error) throw error;
+      toast.success('Email resent.');
+    } catch (err) {
+      console.error('Error resending rental email:', err);
+      toast.error('Failed to resend email: ' + err.message);
+    }
+  };
+
   const today = getTodayDateString();
   // A rental "archives" itself the moment its event date passes - no manual
   // toggle, same reasoning as the Happenings Manage/Archive split: once the
@@ -505,7 +533,7 @@ const AdminRentals = () => {
         ) : (
           <div className="space-y-3">
             {visible.map((r) => (
-              <RentalCard key={r.id} r={r} conflicts={findRoomConflicts(r, items)} onDelete={handleDelete} onToggleArchive={handleToggleArchive} onSaveNotes={handleSaveNotes} />
+              <RentalCard key={r.id} r={r} conflicts={findRoomConflicts(r, items)} onDelete={handleDelete} onToggleArchive={handleToggleArchive} onSaveNotes={handleSaveNotes} onResendEmail={handleResendEmail} />
             ))}
           </div>
         )}
