@@ -134,7 +134,7 @@ describe('AdminRentals', () => {
     await userEvent.click(screen.getByTitle('Resend confirmation & notification emails'));
 
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith('send-rental-email', { body: mockItems[0] });
+      expect(invokeMock).toHaveBeenCalledWith('send-rental-email', { body: { id: mockItems[0].id } });
     });
     expect(await screen.findByText('Email resent.')).toBeInTheDocument();
   });

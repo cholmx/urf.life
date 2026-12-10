@@ -110,14 +110,21 @@ describe('submitFacilityRentalRequest', () => {
     responsible_first_name: 'Renter', responsible_last_name: 'Person',
   };
 
-  it('inserts the request and invokes send-rental-email instead of sendEmail', async () => {
-    fromMock.mockReturnValue(insertTable({ error: null }));
+  it('inserts the request with a generated id and invokes send-rental-email with just that id', async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    fromMock.mockReturnValue({ insert });
 
     const result = await submitFacilityRentalRequest(formData);
 
     expect(result).toEqual({ data: null, error: null });
     expect(fromMock).toHaveBeenCalledWith('facility_rental_requests_portal123');
-    expect(invokeMock).toHaveBeenCalledWith('send-rental-email', { body: formData });
+
+    // send-rental-email re-fetches the canonical row itself rather than
+    // trusting posted content (see its own comment) - the only thing the
+    // client passes is the id it generated for the insert.
+    const insertedRow = insert.mock.calls[0][0][0];
+    expect(insertedRow.id).toEqual(expect.any(String));
+    expect(invokeMock).toHaveBeenCalledWith('send-rental-email', { body: { id: insertedRow.id } });
     expect(sendEmailMock).not.toHaveBeenCalled();
   });
 

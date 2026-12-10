@@ -77,10 +77,16 @@ export const submitRealmSignup = async (formData) => {
 
 export const submitFacilityRentalRequest = async (formData) => {
   try {
-    // See submitContactForm - no .select() for the same RLS-on-RETURNING reason.
+    // Chosen here, not left to the column's own gen_random_uuid() default,
+    // so send-rental-email can be told which row to (re-)send without
+    // reading anything back - see submitContactForm for why reading the
+    // insert back doesn't work for an anon submitter, and send-rental-email
+    // itself for why it now only accepts an id, never raw form content.
+    const id = crypto.randomUUID();
     const { error } = await supabase
       .from('facility_rental_requests_portal123')
       .insert([{
+        id,
         event_type: formData.event_type,
         organization_name: formData.organization_name || null,
         event_name: formData.event_name,
@@ -112,7 +118,7 @@ export const submitFacilityRentalRequest = async (formData) => {
     // Formspree can't email an arbitrary recipient (the renter) or route to
     // a configurable address, so this one form uses its own edge function +
     // Resend instead of sendEmail/Formspree - see send-rental-email.
-    supabase.functions.invoke('send-rental-email', { body: formData }).catch(err =>
+    supabase.functions.invoke('send-rental-email', { body: { id } }).catch(err =>
       console.error('Facility rental notification email failed:', err)
     );
 

@@ -475,13 +475,14 @@ const AdminRentals = () => {
     }
   };
 
-  // Re-invokes the same edge function the original submission fired, with
-  // that request's own stored data - re-sends both the renter's
-  // confirmation and the staff notification, in case either was missed
-  // (spam filter, typo caught after the fact, etc.).
+  // Re-invokes the same edge function the original submission fired - just
+  // the id, not this row's data; send-rental-email re-fetches the
+  // canonical row itself (see its own comment on why). Re-sends both the
+  // renter's confirmation and the staff notification, in case either was
+  // missed (spam filter, typo caught after the fact, etc.).
   const handleResendEmail = async (r) => {
     try {
-      const { error } = await supabase.functions.invoke('send-rental-email', { body: r });
+      const { error } = await supabase.functions.invoke('send-rental-email', { body: { id: r.id } });
       if (error) throw error;
       toast.success('Email resent.');
     } catch (err) {

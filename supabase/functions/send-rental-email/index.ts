@@ -206,10 +206,21 @@ Deno.serve(async (req: Request) => {
     }
     const from = Deno.env.get('RESEND_FROM_EMAIL') || DEFAULT_FROM;
 
-    const rental = await req.json();
-    if (!rental?.responsible_email || !rental?.event_name) {
+    // Takes only the row's id, never the submission content itself - this
+    // function has verify_jwt off (anonymous visitors trigger it right
+    // after submitting), so without this it was a fully open relay:
+    // anyone could POST arbitrary event_name/responsible_email/etc.
+    // directly to this URL and make the church's Resend account send a
+    // real, authentic-looking email to any address, as many times as
+    // they liked, no form submission required. Re-fetching the row by id
+    // with the service role key means the content always traces back to
+    // a real row this table's own INSERT policy already accepted -
+    // nothing here is taken from the caller except which existing row to
+    // (re)send.
+    const { id } = await req.json();
+    if (!id || typeof id !== 'string') {
       return new Response(
-        JSON.stringify({ error: 'Missing required rental request fields' }),
+        JSON.stringify({ error: 'Missing rental request id' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -218,6 +229,19 @@ Deno.serve(async (req: Request) => {
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
+
+    const { data: rental, error: fetchError } = await supabaseAdmin
+      .from('facility_rental_requests_portal123')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (fetchError || !rental) {
+      return new Response(
+        JSON.stringify({ error: 'Rental request not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { data: settings } = await supabaseAdmin
       .from('facility_rental_settings_portal123')
       .select('notification_email')
