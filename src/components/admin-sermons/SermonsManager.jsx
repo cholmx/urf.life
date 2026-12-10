@@ -116,14 +116,32 @@ const SermonsManager = ({ sermonSeries }) => {
   // Runs the same AI tagging the hourly cron job runs, on demand - for
   // sermons that already have a summary/description but no tags yet
   // (e.g. backfilled or manually entered before this existed).
+  //
+  // ai_tag_untagged_sermons() waits on a real Anthropic API call for every
+  // sermon in its batch before returning, synchronously, inside one SQL
+  // statement - a single batch_size: 50 call easily ran past Postgres'
+  // statement_timeout and got killed with nothing tagged ("canceling
+  // statement due to statement timeout"). Calling it repeatedly with a
+  // small batch keeps each individual call fast, and looping here still
+  // tags everything in one click - stopping once a call tags fewer than
+  // a full batch (nothing left to do) or after TAG_MAX_BATCHES, so a
+  // runaway number of untagged sermons can't hang the button forever.
+  const TAG_BATCH_SIZE = 5;
+  const TAG_MAX_BATCHES = 20;
+
   const handleTagUntagged = async () => {
     setTagging(true);
     setError(null);
     setSuccess('');
     try {
-      const { data, error: rpcError } = await supabase.rpc('ai_tag_untagged_sermons', { batch_size: 50 });
-      if (rpcError) throw rpcError;
-      setSuccess(data > 0 ? `Tagged ${data} sermon${data === 1 ? '' : 's'} with AI.` : 'No untagged sermons found.');
+      let total = 0;
+      for (let i = 0; i < TAG_MAX_BATCHES; i++) {
+        const { data, error: rpcError } = await supabase.rpc('ai_tag_untagged_sermons', { batch_size: TAG_BATCH_SIZE });
+        if (rpcError) throw rpcError;
+        total += data || 0;
+        if (!data || data < TAG_BATCH_SIZE) break;
+      }
+      setSuccess(total > 0 ? `Tagged ${total} sermon${total === 1 ? '' : 's'} with AI.` : 'No untagged sermons found.');
     } catch (err) {
       console.error('Error tagging sermons:', err);
       setError('Error tagging sermons: ' + err.message);
