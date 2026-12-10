@@ -3,7 +3,7 @@
   "functions": {
     "admin-bootstrap": {
       "hasChanged": false,
-      "hash": "3119b6f0c0c1845506c413b3efbf1799320b119925a3ff74719a82d34b32374e"
+      "hash": "ac37adaef12c0f51facabc3dec6e54a7e489a31345ce6eff2ad0e593c597bde4"
     },
     "generate-script": {
       "hasChanged": false,
@@ -11,7 +11,11 @@
     },
     "invite-staff": {
       "hasChanged": false,
-      "hash": "57715372f89e2f43cc49930a084c643237ad9e52cdab6e4d3ebe4b45703fb8f7"
+      "hash": "0276edaff0dcb9f4fd34dd1b9157072a8d84bbf96f38d3b4a0f6b32836d0462b"
+    },
+    "send-form-email": {
+      "hasChanged": false,
+      "hash": "ddca01aa4eb99613521eeebf3f87cde6243abbb133fde3271f0872983d0b15f8"
     },
     "send-rental-email": {
       "hasChanged": false,
