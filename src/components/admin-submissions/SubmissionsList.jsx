@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FiArchive, FiRotateCcw, FiTrash2, FiInbox } from 'react-icons/fi';
+import { FiArchive, FiRotateCcw, FiTrash2, FiInbox, FiSend } from 'react-icons/fi';
 import SafeIcon from '../../common/SafeIcon';
+import supabase from '../../lib/supabase';
 import { formatDate } from '../../utils/dateFormat';
 import { useSupabaseCrud } from '../../hooks/useSupabaseCrud';
 import { useToast } from '../../hooks/useToast';
@@ -33,7 +34,7 @@ const SubmissionsSkeleton = () => (
 // caller just supplies the table name and how to render one row's detail;
 // the fetch/archive/delete plumbing (and the unarchived-count badge) is
 // identical across all four forms.
-const SubmissionsList = ({ table, emptyLabel, renderDetail }) => {
+const SubmissionsList = ({ table, formType, emptyLabel, renderDetail }) => {
   const toast = useToast();
   const confirm = useConfirm();
   const { items, loading, updateItem, deleteItem } = useSupabaseCrud(table, {
@@ -41,6 +42,7 @@ const SubmissionsList = ({ table, emptyLabel, renderDetail }) => {
     ascending: false
   });
   const [showArchived, setShowArchived] = useState(false);
+  const [sendingId, setSendingId] = useState(null);
 
   const unarchivedCount = items.filter((i) => !i.archived).length;
   const visible = items.filter((i) => (showArchived ? true : !i.archived));
@@ -61,6 +63,26 @@ const SubmissionsList = ({ table, emptyLabel, renderDetail }) => {
     } catch (err) {
       console.error('Error deleting submission:', err);
       toast.error('Failed to delete: ' + err.message);
+    }
+  };
+
+  // Re-sends the staff notification for a submission already on file, via
+  // the same send-form-email edge function the original submit fired -
+  // the stored row has every field that function needs, same as it got at
+  // submission time.
+  const handleResendEmail = async (item) => {
+    setSendingId(item.id);
+    try {
+      const { error } = await supabase.functions.invoke('send-form-email', {
+        body: { formType, ...item },
+      });
+      if (error) throw error;
+      toast.success('Email resent.');
+    } catch (err) {
+      console.error('Error resending submission email:', err);
+      toast.error('Failed to resend email: ' + err.message);
+    } finally {
+      setSendingId(null);
     }
   };
 
@@ -99,6 +121,14 @@ const SubmissionsList = ({ table, emptyLabel, renderDetail }) => {
                     </p>
                   </div>
                   <div className="flex space-x-2 flex-shrink-0">
+                    <button
+                      onClick={() => handleResendEmail(item)}
+                      disabled={sendingId === item.id}
+                      className="admin-btn-edit"
+                      title="Resend notification email"
+                    >
+                      <SafeIcon icon={FiSend} className="h-4 w-4" />
+                    </button>
                     <button
                       onClick={() => toggleArchive(item)}
                       className="admin-btn-edit"

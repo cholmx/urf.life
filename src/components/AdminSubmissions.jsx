@@ -36,6 +36,7 @@ const AdminSubmissions = ({ initialTab }) => {
       {activeTab === 'contact' && (
         <SubmissionsList
           table="contact_messages_portal123"
+          formType="contact"
           emptyLabel="No contact messages yet."
           renderDetail={(item) => (
             <>
@@ -54,6 +55,7 @@ const AdminSubmissions = ({ initialTab }) => {
       {activeTab === 'realm' && (
         <SubmissionsList
           table="realm_signups_portal123"
+          formType="realm"
           emptyLabel="No Join Realm signups yet."
           renderDetail={(item) => (
             <>
@@ -81,6 +83,7 @@ const AdminSubmissions = ({ initialTab }) => {
       {activeTab === 'table-groups' && (
         <SubmissionsList
           table="table_group_signups_portal123"
+          formType="table_group"
           emptyLabel="No table group signups yet."
           renderDetail={(item) => (
             <>
