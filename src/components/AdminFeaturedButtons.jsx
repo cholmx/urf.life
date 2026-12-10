@@ -40,6 +40,23 @@ const AdminFeaturedButtons=()=> {
         await updateItem(editingId,buttonData);
       } else {
         const autoType=formData.title.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
+        // 'growth_campaign' is a reserved button_type (see growthCampaignButton
+        // below and Home.jsx) - a button titled e.g. "Growth Campaign" would
+        // otherwise normalize to the exact same slug and get silently treated
+        // as that special row instead of a real new button. Also reject a
+        // title that normalizes to the same slug as an existing button -
+        // button_type has no uniqueness constraint in the DB, so nothing else
+        // would catch that collision either.
+        if (autoType==='growth_campaign') {
+          toast.error('That title is reserved for the Growth Campaign button above - please choose a different title.');
+          setSaving(false);
+          return;
+        }
+        if (buttons.some(b=> b.button_type===autoType)) {
+          toast.error('A button with that title already exists - please choose a different title.');
+          setSaving(false);
+          return;
+        }
         // max+1 rather than length+1 - length collides with an existing
         // display_order once anything has been deleted.
         const nextOrder=buttons.length
