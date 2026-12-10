@@ -56,14 +56,28 @@ function summaryTable(rows: string[]): string {
   return `<table style="width:100%;border-collapse:collapse;">${rows.join('')}</table>`;
 }
 
+// The subject line isn't run through escapeHtml like every field in
+// bodyFor below (it's not HTML), but it still needs its own guard - a
+// submitter can put anything in these fields, including newlines/control
+// characters, which have no business in an email subject line.
+function sanitizeSubjectPart(s: unknown): string {
+  return Array.from(String(s ?? ''))
+    .map((ch) => {
+      const code = ch.codePointAt(0) ?? 0;
+      return code < 0x20 || code === 0x7f ? ' ' : ch;
+    })
+    .join('')
+    .trim();
+}
+
 function subjectFor(formType: string, d: Record<string, unknown>): string {
   switch (formType) {
     case 'contact':
-      return `Contact Form: ${d.subject || 'General Inquiry'}`;
+      return `Contact Form: ${sanitizeSubjectPart(d.subject) || 'General Inquiry'}`;
     case 'realm':
-      return `New Realm Registration: ${d.first_name} ${d.last_name}`;
+      return `New Realm Registration: ${sanitizeSubjectPart(d.first_name)} ${sanitizeSubjectPart(d.last_name)}`;
     case 'table_group':
-      return `Table Group Sign-up: ${d.first_name} ${d.last_name}`;
+      return `Table Group Sign-up: ${sanitizeSubjectPart(d.first_name)} ${sanitizeSubjectPart(d.last_name)}`;
     default:
       return 'Church Portal Form Submission';
   }
