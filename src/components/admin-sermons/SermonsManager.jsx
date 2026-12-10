@@ -7,7 +7,7 @@ import { LoadingSpinner } from '../LoadingSpinner';
 import { toTitleCase } from '../../utils/textFormat';
 import { formatDate } from '../../utils/dateFormat';
 import { useSupabaseCrud } from '../../hooks/useSupabaseCrud';
-import { useConfirm } from '../../hooks/useConfirm';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import supabase from '../../lib/supabase';
 
 const emptyForm = {
@@ -25,7 +25,6 @@ const emptyForm = {
 // useSermonSeries() instance shared with SermonSeriesManager - see the
 // comment there for why this can't just call the hook itself.
 const SermonsManager = ({ sermonSeries }) => {
-  const confirm = useConfirm();
   const { items: sermons, loading, insertItem, updateItem, deleteItem, fetchItems } = useSupabaseCrud(
     'sermons_portal123',
     { orderBy: 'sermon_date', ascending: false }
@@ -40,6 +39,7 @@ const SermonsManager = ({ sermonSeries }) => {
   const [tagging, setTagging] = useState(false);
   const [checkingYoutube, setCheckingYoutube] = useState(false);
   const formRef = useRef(null);
+  const confirmDelete = useConfirmDelete(deleteItem, 'Are you sure you want to delete this sermon?');
 
   // Edit opens this same form at the top of the list - for a sermon far
   // down a long, newest-first list, that landed off-screen above the
@@ -100,16 +100,10 @@ const SermonsManager = ({ sermonSeries }) => {
     setSuccess('');
   };
 
-  const handleDelete = async (id) => {
-    if (!(await confirm('Are you sure you want to delete this sermon?'))) return;
-    try {
-      await deleteItem(id);
-      setSuccess('Sermon deleted successfully!');
-    } catch (err) {
-      console.error('Error deleting sermon:', err);
-      setError('Error deleting sermon: ' + err.message);
-    }
-  };
+  const handleDelete = (id) => confirmDelete(id, {
+    onSuccess: () => setSuccess('Sermon deleted successfully!'),
+    onError: (err) => setError('Error deleting sermon: ' + err.message),
+  });
 
   const handleCancel = () => {
     setFormData(emptyForm);

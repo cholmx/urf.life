@@ -6,15 +6,15 @@ import {SkeletonTable,SkeletonForm,LoadingTransition} from './LoadingSkeletons';
 import { toTitleCase } from '../utils/textFormat';
 import { useSupabaseCrud } from '../hooks/useSupabaseCrud';
 import { useToast } from '../hooks/useToast';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirmDelete } from '../hooks/useConfirmDelete';
 
 const AdminFeaturedButtons=()=> {
   const toast=useToast();
-  const confirm=useConfirm();
   const {items: buttons,loading,insertItem,updateItem,deleteItem}=useSupabaseCrud(
     'featured_buttons_portal123',
     {orderBy: 'display_order',ascending: true}
   );
+  const confirmDelete=useConfirmDelete(deleteItem,'Are you sure you want to delete this featured button?');
   const [saving,setSaving]=useState(false);
   const [editingId,setEditingId]=useState(null);
   const [showForm,setShowForm]=useState(false);
@@ -76,15 +76,9 @@ const AdminFeaturedButtons=()=> {
     setShowForm(true);
   };
 
-  const handleDelete=async (id)=> {
-    if (!(await confirm('Are you sure you want to delete this featured button?'))) return;
-    try {
-      await deleteItem(id);
-    } catch (error) {
-      console.error('Error deleting button:',error);
-      toast.error('Error deleting button. Please try again.');
-    }
-  };
+  const handleDelete=(id)=> confirmDelete(id,{
+    onError: ()=> toast.error('Error deleting button. Please try again.'),
+  });
 
   const handleToggleActive=async (button)=> {
     try {

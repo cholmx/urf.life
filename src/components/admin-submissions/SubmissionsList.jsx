@@ -5,7 +5,7 @@ import supabase from '../../lib/supabase';
 import { formatDate } from '../../utils/dateFormat';
 import { useSupabaseCrud } from '../../hooks/useSupabaseCrud';
 import { useToast } from '../../hooks/useToast';
-import { useConfirm } from '../../hooks/useConfirm';
+import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { SkeletonBox, LoadingTransition } from '../LoadingSkeletons';
 
 // The real list is a stacked column of detail rows, not a table -
@@ -36,11 +36,11 @@ const SubmissionsSkeleton = () => (
 // identical across all four forms.
 const SubmissionsList = ({ table, formType, emptyLabel, renderDetail }) => {
   const toast = useToast();
-  const confirm = useConfirm();
   const { items, loading, updateItem, deleteItem } = useSupabaseCrud(table, {
     orderBy: 'created_at',
     ascending: false
   });
+  const confirmDelete = useConfirmDelete(deleteItem, 'Delete this submission permanently? This cannot be undone.');
   const [showArchived, setShowArchived] = useState(false);
   const [sendingId, setSendingId] = useState(null);
 
@@ -56,15 +56,9 @@ const SubmissionsList = ({ table, formType, emptyLabel, renderDetail }) => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!(await confirm('Delete this submission permanently? This cannot be undone.'))) return;
-    try {
-      await deleteItem(id);
-    } catch (err) {
-      console.error('Error deleting submission:', err);
-      toast.error('Failed to delete: ' + err.message);
-    }
-  };
+  const handleDelete = (id) => confirmDelete(id, {
+    onError: (err) => toast.error('Failed to delete: ' + err.message),
+  });
 
   // Re-sends the staff notification for a submission already on file, via
   // the same send-form-email edge function the original submit fired -

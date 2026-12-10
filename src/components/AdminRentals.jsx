@@ -4,7 +4,7 @@ import SafeIcon from '../common/SafeIcon';
 import supabase from '../lib/supabase';
 import { useSupabaseCrud } from '../hooks/useSupabaseCrud';
 import { useToast } from '../hooks/useToast';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirmDelete } from '../hooks/useConfirmDelete';
 import { formatDate, getTodayDateString } from '../utils/dateFormat';
 import { SkeletonBox, LoadingTransition } from './LoadingSkeletons';
 import { findRoomConflicts } from './rentalConflicts';
@@ -355,11 +355,11 @@ const RentalsSkeleton = () => (
 
 const AdminRentals = () => {
   const toast = useToast();
-  const confirm = useConfirm();
   const { items, loading, updateItem, deleteItem } = useSupabaseCrud('facility_rental_requests_portal123', {
     orderBy: 'event_date',
     ascending: true,
   });
+  const confirmDelete = useConfirmDelete(deleteItem, 'Delete this rental request permanently? This cannot be undone.');
   const [showPast, setShowPast] = useState(false);
 
   const [settingsId, setSettingsId] = useState(null);
@@ -452,15 +452,9 @@ const AdminRentals = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!(await confirm('Delete this rental request permanently? This cannot be undone.'))) return;
-    try {
-      await deleteItem(id);
-    } catch (err) {
-      console.error('Error deleting rental request:', err);
-      toast.error('Failed to delete: ' + err.message);
-    }
-  };
+  const handleDelete = (id) => confirmDelete(id, {
+    onError: (err) => toast.error('Failed to delete: ' + err.message),
+  });
 
   const handleToggleArchive = async (r) => {
     try {

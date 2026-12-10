@@ -9,11 +9,10 @@ import ResourceForm from './admin-resources/ResourceForm';
 import ResourceBulkImport from './admin-resources/ResourceBulkImport';
 import ResourceList, { getCleanDescription } from './admin-resources/ResourceList';
 import { useToast } from '../hooks/useToast';
-import { useConfirm } from '../hooks/useConfirm';
+import { useConfirmDelete } from '../hooks/useConfirmDelete';
 
 const AdminResources = () => {
   const toast = useToast();
-  const confirm = useConfirm();
   const {
     items: resources, loading, fetchItems: fetchResources, insertItem: insertResource,
     updateItem: updateResource, deleteItem: deleteResource
@@ -22,6 +21,9 @@ const AdminResources = () => {
   const {
     items: categories, fetchItems: fetchCategories, insertItem: insertCategory, deleteItem: deleteCategory
   } = useSupabaseCrud('resource_categories_portal123', { orderBy: 'name', ascending: true });
+
+  const confirmDeleteResource = useConfirmDelete(deleteResource, 'Are you sure you want to delete this resource?');
+  const confirmDeleteCategory = useConfirmDelete(deleteCategory, 'Are you sure you want to delete this category? Resources in this category will become uncategorized.');
 
   const [editingResource, setEditingResource] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -59,28 +61,18 @@ const AdminResources = () => {
     setSuccess('');
   };
 
-  const handleDelete = async (id) => {
-    if (!(await confirm('Are you sure you want to delete this resource?'))) return;
-    try {
-      await deleteResource(id);
-      setSuccess('Resource deleted successfully!');
-    } catch (err) {
-      console.error('Error deleting resource:', err);
-      setError('Error deleting resource: ' + err.message);
-    }
-  };
+  const handleDelete = (id) => confirmDeleteResource(id, {
+    onSuccess: () => setSuccess('Resource deleted successfully!'),
+    onError: (err) => setError('Error deleting resource: ' + err.message),
+  });
 
-  const handleDeleteCategory = async (id) => {
-    if (!(await confirm('Are you sure you want to delete this category? Resources in this category will become uncategorized.'))) return;
-    try {
-      await deleteCategory(id);
+  const handleDeleteCategory = (id) => confirmDeleteCategory(id, {
+    onSuccess: () => {
       setSuccess('Category deleted successfully!');
       fetchResources(); // categories become uncategorized on their cards
-    } catch (err) {
-      console.error('Error deleting category:', err);
-      setError('Error deleting category: ' + err.message);
-    }
-  };
+    },
+    onError: (err) => setError('Error deleting category: ' + err.message),
+  });
 
   const handleCancel = () => {
     setShowForm(false);
