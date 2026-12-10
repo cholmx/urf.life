@@ -1,10 +1,11 @@
-// Sends the staff notification email for the three form types that don't
-// need an arbitrary/configurable recipient (contact, realm signup, table
-// group signup) via Resend, replacing the Formspree POST these used to
-// make directly from the browser. See send-rental-email for the one form
-// that still has its own dedicated function (it emails the renter too, at
-// an address only known at submission time, plus a configurable staff
-// address - these three always go to the same fixed inbox).
+// Sends the staff notification email for the three form types that share
+// one configurable recipient list (contact, realm signup, table group
+// signup) via Resend, replacing the Formspree POST these used to make
+// directly from the browser. See send-rental-email for the one form that
+// still has its own dedicated function (it emails the renter too, at an
+// address only known at submission time).
+
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,7 +15,7 @@ const corsHeaders = {
 
 // See send-rental-email's DEFAULT_FROM for why this fallback is safe to leave as-is.
 const DEFAULT_FROM = 'Upper Room Fellowship <onboarding@resend.dev>';
-const NOTIFICATION_EMAIL = 'info@urfellowship.com';
+const FALLBACK_NOTIFICATION_EMAIL = 'info@urfellowship.com';
 
 function escapeHtml(s: unknown): string {
   return String(s ?? '')
@@ -156,10 +157,24 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    const { data: settings } = await supabaseAdmin
+      .from('form_notification_settings_portal123')
+      .select('notification_email')
+      .limit(1)
+      .maybeSingle();
+    const notificationEmails = (settings?.notification_email || FALLBACK_NOTIFICATION_EMAIL)
+      .split(',')
+      .map((e: string) => e.trim())
+      .filter(Boolean);
+
     const subject = subjectFor(formType, formData);
     const html = emailShell(subject, bodyFor(formType, formData));
 
-    await sendViaResend(apiKey, from, NOTIFICATION_EMAIL, subject, html);
+    await sendViaResend(apiKey, from, notificationEmails, subject, html);
 
     return new Response(
       JSON.stringify({ success: true }),
