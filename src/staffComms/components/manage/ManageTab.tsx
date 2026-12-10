@@ -417,29 +417,42 @@ function DashboardStat({ icon: Icon, label, value, accent, sub, onClick }: { ico
         flex: '1 1 150px',
         minWidth: 150,
         background: C.card,
-        boxShadow: '0 2px 8px rgba(0,0,0,0.06), 0 8px 20px -4px rgba(0,0,0,0.07)',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.04)',
+        border: `1px solid ${C.border}1A`,
         borderRadius: 14,
-        borderLeft: `4px solid ${accent}`,
-        padding: '12px 16px',
+        padding: '14px 16px',
         textAlign: 'left',
         fontFamily: 'inherit',
         cursor: onClick ? 'pointer' : 'default',
-        transition: 'box-shadow 0.15s, transform 0.15s',
+        transition: 'box-shadow 0.15s, transform 0.15s, border-color 0.15s',
       }}
       onMouseEnter={e => {
         (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 16px rgba(0,0,0,0.08), 0 16px 32px -8px rgba(0,0,0,0.10)';
         (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
+        (e.currentTarget as HTMLElement).style.borderColor = `${accent}40`;
       }}
       onMouseLeave={e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.06), 0 8px 20px -4px rgba(0,0,0,0.07)';
+        (e.currentTarget as HTMLElement).style.boxShadow = '0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.04)';
         (e.currentTarget as HTMLElement).style.transform = 'translateY(0)';
+        (e.currentTarget as HTMLElement).style.borderColor = `${C.border}1A`;
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-        <Icon size={13} color={accent} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <span style={{ fontFamily: font.mono, fontSize: 10, color: C.textMuted, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
           {label}
         </span>
+        <div style={{
+          width: 26,
+          height: 26,
+          borderRadius: 8,
+          background: `${accent}17`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}>
+          <Icon size={14} color={accent} />
+        </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <span style={{ fontFamily: font.display, fontSize: 26, fontWeight: 900, color: accent, lineHeight: 1 }}>
