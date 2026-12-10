@@ -30,6 +30,7 @@ const AdminMinistries=()=> {
   });
   const [features,setFeatures]=useState([]);
   const [newFeature,setNewFeature]=useState('');
+  const [reordering,setReordering]=useState(false);
 
   const fetchFeatures=async (ministryId)=> {
     try {
@@ -162,6 +163,12 @@ const AdminMinistries=()=> {
   };
 
   const handleMoveMinistry=async (id,direction)=> {
+    // Without this, a second click (same or adjacent row) before the
+    // first swap's refetch resolves reads the same stale array and
+    // issues conflicting writes against whichever row the two swaps
+    // share - the end state then depends on resolution order and can
+    // leave two rows sharing one display_order.
+    if (reordering) return;
     const index=ministries.findIndex(m=> m.id===id);
     const targetIndex=direction==='up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= ministries.length) return;
@@ -169,6 +176,7 @@ const AdminMinistries=()=> {
     const ministry1=ministries[index];
     const ministry2=ministries[targetIndex];
 
+    setReordering(true);
     try {
       const {error: error1}=await supabase
         .from('ministries_portal123')
@@ -187,10 +195,12 @@ const AdminMinistries=()=> {
         throw error2;
       }
 
-      fetchItems();
+      await fetchItems();
     } catch (error) {
       console.error('Error reordering ministries:',error);
       toast.error('Error reordering ministries. Please try again.');
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -298,7 +308,7 @@ const AdminMinistries=()=> {
                         <div className="flex space-x-1">
                           <button
                             onClick={()=> handleMoveMinistry(ministry.id,'up')}
-                            disabled={index===0}
+                            disabled={index===0 || reordering}
                             className="p-1 text-text-light hover:text-text-primary disabled:opacity-30"
                             title="Move up"
                           >
@@ -306,7 +316,7 @@ const AdminMinistries=()=> {
                           </button>
                           <button
                             onClick={()=> handleMoveMinistry(ministry.id,'down')}
-                            disabled={index===ministries.length - 1}
+                            disabled={index===ministries.length - 1 || reordering}
                             className="p-1 text-text-light hover:text-text-primary disabled:opacity-30"
                             title="Move down"
                           >

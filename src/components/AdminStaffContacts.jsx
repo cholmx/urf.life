@@ -19,6 +19,7 @@ const AdminStaffContacts=()=> {
   const [saving,setSaving]=useState(false);
   const [editingId,setEditingId]=useState(null);
   const [showForm,setShowForm]=useState(false);
+  const [reordering,setReordering]=useState(false);
   const [formData,setFormData]=useState({
     name: '',
     title: '',
@@ -90,6 +91,10 @@ const AdminStaffContacts=()=> {
   };
 
   const handleMoveStaff=async (id,direction)=> {
+    // See AdminMinistries' handleMoveMinistry - same guard, same reason:
+    // without it a second click before the refetch resolves can race
+    // against this one and leave two rows sharing a display_order.
+    if (reordering) return;
     const index=staffContacts.findIndex(s=> s.id===id);
     const targetIndex=direction==='up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= staffContacts.length) return;
@@ -97,6 +102,7 @@ const AdminStaffContacts=()=> {
     const staff1=staffContacts[index];
     const staff2=staffContacts[targetIndex];
 
+    setReordering(true);
     try {
       const {error: error1}=await supabase
         .from('staff_contacts_portal123')
@@ -115,10 +121,12 @@ const AdminStaffContacts=()=> {
         throw error2;
       }
 
-      fetchItems();
+      await fetchItems();
     } catch (error) {
       console.error('Error reordering staff contacts:',error);
       toast.error('Error reordering staff contacts. Please try again.');
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -244,7 +252,7 @@ const AdminStaffContacts=()=> {
                         <div className="flex space-x-1">
                           <button
                             onClick={()=> handleMoveStaff(staff.id,'up')}
-                            disabled={index===0}
+                            disabled={index===0 || reordering}
                             className="p-1 text-text-light hover:text-text-primary disabled:opacity-30"
                             title="Move up"
                           >
@@ -252,7 +260,7 @@ const AdminStaffContacts=()=> {
                           </button>
                           <button
                             onClick={()=> handleMoveStaff(staff.id,'down')}
-                            disabled={index===staffContacts.length - 1}
+                            disabled={index===staffContacts.length - 1 || reordering}
                             className="p-1 text-text-light hover:text-text-primary disabled:opacity-30"
                             title="Move down"
                           >
