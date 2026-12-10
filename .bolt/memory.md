@@ -2,7 +2,7 @@
 
 ## Product intent & audience
 
-- Upper Room Fellowship church portal (Columbiana, Ohio): public-facing site with forms (contact, Realm signup, table group signup, rental), plus staff-facing admin area.
+- Upper Room Fellowship church portal (500 Sponseller Road, Columbiana, Ohio 44408): public-facing site with forms (contact, Realm signup, table group signup, rental), plus staff-facing admin area.
 - Sermon content pipeline: import YouTube videos, parse titles/descriptions/text, AI tagging of untagged sermons.
 - Backend is Supabase (Postgres + Edge Functions); user works directly with schema/functions via SQL and deploys functions from source.
 
@@ -13,13 +13,14 @@
 ## Visual design & UX direction
 
 - Inferred palette from email shell: #F4F1E8 cream, #83A682 green, #1E1E21 text, #6B6B6B secondary, #E5E5E5 dividers; serif body (Georgia), uppercase letter-spaced eyebrow headings.
-- Email pattern: centered 640px card on cream page, summary-table detail rows, HTML-escaped user input.
+- Email pattern: centered 640px white card on cream page, summary-table detail rows, HTML-escaped user input.
 
 ## Decisions, constraints & rationale
 
 - Framework: Vite + React.
 - Edge functions use Resend for email; `RESEND_API_KEY` / `RESEND_FROM_EMAIL` set at project level (shared across functions).
-- `send-form-email` deployed with JWT verify off (anonymous visitors trigger it via form submissions), replaces old browser-to-Formspree path; emails go to fixed staff inbox info@urfellowship.com. `send-rental-email` is separate (emails renter at submission-time address + configurable staff address).
+- `send-form-email` (JWT verify off, anonymous visitors): recipients now read from `form_notification_settings_portal123` table (`notification_email`), supports comma-separated list, falls back to info@urfellowship.com only if row missing/empty. Staff can change destination from admin without code change. Handles formType: contact, realm, table_group (validation returns 400 otherwise). Subject lines sanitized against control chars/newlines; body fields HTML-escaped.
+- `send-rental-email` is separate (emails renter at submission-time address + configurable staff address); redeployed alongside send-form-email unchanged.
 - Other functions: `invite-staff` requires sign-in; `admin-bootstrap` does not.
 - Security pattern: DB functions run elevated internally but executable only by authenticated staff.
 - Apply pending migrations before investigating missing functions.
@@ -32,3 +33,4 @@
 - Assumed: AI tagging runs in-database or calls an external service; mechanism unconfirmed.
 - Unknown: whether frontend consumes DB functions via RPC; what `net_wait_response` serves; schemas for sermons, staff_comms, staff_slide.
 - E2E email delivery via `send-form-email` not yet verified with a real submission.
+- Admin UI for editing `form_notification_settings_portal123` assumed to exist (staff-changeable destination); not independently confirmed.
