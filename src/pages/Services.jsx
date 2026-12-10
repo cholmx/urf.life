@@ -96,7 +96,7 @@ const Services = () => {
                 className="bg-white border border-accent rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow"
               >
                 <div className="bg-primary text-white p-6">
-                  <h3 className="text-2xl mb-2 font-fraunces">{service.title}</h3>
+                  <h3 className="text-2xl mb-2 font-fraunces text-white">{service.title}</h3>
                   <div className="flex items-center space-x-4 text-primary-light">
                     <div className="flex items-center space-x-1">
                       <SafeIcon icon={FiClock} className="h-4 w-4" />
@@ -157,32 +157,32 @@ const Services = () => {
       <section className="py-16 bg-primary text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8">
-            <h2 className="text-3xl md:text-4xl mb-4 font-fraunces">First Time Visiting?</h2>
+            <h2 className="text-3xl md:text-4xl mb-4 font-fraunces text-white">First Time Visiting?</h2>
             <p className="text-xl text-primary-light mb-8 page-subtitle">
               We'd love to welcome you and help you feel at home. Here's what you need to know:
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="bg-primary-dark p-6 rounded-lg">
-              <h3 className="text-xl mb-3 font-fraunces">What to Wear</h3>
+              <h3 className="text-xl mb-3 font-fraunces text-white">What to Wear</h3>
               <p className="text-primary-light font-inter">
                 Come as you are! We welcome people in all types of clothing, from casual to formal. The most important thing is that you're comfortable.
               </p>
             </div>
             <div className="bg-primary-dark p-6 rounded-lg">
-              <h3 className="text-xl mb-3 font-fraunces">When to Arrive</h3>
+              <h3 className="text-xl mb-3 font-fraunces text-white">When to Arrive</h3>
               <p className="text-primary-light font-inter">
                 We recommend arriving 10-15 minutes early to find parking, get oriented, and grab a coffee before the service begins.
               </p>
             </div>
             <div className="bg-primary-dark p-6 rounded-lg">
-              <h3 className="text-xl mb-3 font-fraunces">What About Kids</h3>
+              <h3 className="text-xl mb-3 font-fraunces text-white">What About Kids</h3>
               <p className="text-primary-light font-inter">
                 Children are always welcome in our services. We also offer age-appropriate children's programs during Sunday worship.
               </p>
             </div>
             <div className="bg-primary-dark p-6 rounded-lg">
-              <h3 className="text-xl mb-3 font-fraunces">Getting Connected</h3>
+              <h3 className="text-xl mb-3 font-fraunces text-white">Getting Connected</h3>
               <p className="text-primary-light font-inter">
                 Stop by our welcome center after the service to learn more about our church and find ways to get involved.
               </p>

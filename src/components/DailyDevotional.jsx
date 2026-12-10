@@ -156,7 +156,7 @@ const DailyDevotional = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <SafeIcon icon={FiBookOpen} className="h-5 w-5" />
-            <h3 className="text-lg font-semibold">Daily Devotional</h3>
+            <h3 className="text-lg font-semibold text-white">Daily Devotional</h3>
           </div>
           <div className="flex items-center space-x-2">
             <button

@@ -190,7 +190,7 @@ const SermonBlog=()=> {
             >
               <div className="flex items-center space-x-3 mb-3">
                 <SafeIcon icon={FiLayers} className="h-6 w-6" />
-                <h2 className="text-2xl">{getSeriesName(selectedSeries)}</h2>
+                <h2 className="text-2xl text-white">{getSeriesName(selectedSeries)}</h2>
               </div>
               {getSeriesDescription(selectedSeries) && (
                 <p className="text-primary-light font-inter">
