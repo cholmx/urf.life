@@ -41,6 +41,9 @@ CREATE POLICY "Authenticated users can insert form notification settings"
   ON form_notification_settings_portal123 FOR INSERT
   TO authenticated WITH CHECK (true);
 
+GRANT SELECT, INSERT, UPDATE ON form_notification_settings_portal123 TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON form_notification_settings_portal123 TO service_role;
+
 -- Seed the single settings row so the admin UI always has one to update
 -- rather than needing insert-or-update logic.
 INSERT INTO form_notification_settings_portal123 (notification_email)
