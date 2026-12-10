@@ -2,30 +2,33 @@
 
 ## Product intent & audience
 
-- Project uses Supabase (Postgres) as backend; user works directly with database schema/functions via SQL.
-- Domain centers on sermon content: importing YouTube videos, parsing sermon titles/descriptions/text, AI tagging of untagged sermons.
-- Staff-facing admin area; operations restricted to signed-in staff (e.g., staff_comms, staff_slide tables, YouTube feed check).
+- Upper Room Fellowship church portal (Columbiana, Ohio): public-facing site with forms (contact, Realm signup, table group signup, rental), plus staff-facing admin area.
+- Sermon content pipeline: import YouTube videos, parse titles/descriptions/text, AI tagging of untagged sermons.
+- Backend is Supabase (Postgres + Edge Functions); user works directly with schema/functions via SQL and deploys functions from source.
 
 ## Brand personality & voice
 
-- No signals yet.
+- Warm, understated church identity; email templates use Georgia/serif, cream background (#F4F1E8), muted green accent (#83A682), soft white cards with rounded corners.
 
 ## Visual design & UX direction
 
-- No signals yet beyond a Vite + React frontend.
+- Inferred palette from email shell: #F4F1E8 cream, #83A682 green, #1E1E21 text, #6B6B6B secondary, #E5E5E5 dividers; serif body (Georgia), uppercase letter-spaced eyebrow headings.
+- Email pattern: centered 640px card on cream page, summary-table detail rows, HTML-escaped user input.
 
 ## Decisions, constraints & rationale
 
 - Framework: Vite + React.
-- Security pattern: DB functions run with elevated rights internally but are executable only by authenticated staff, not public (verified via grants/privileges).
-- "Check YouTube now" migration existed on disk but was unapplied; applying pending migrations before investigating missing functions is the working approach.
-- Database functions in `public` schema: `ai_tag_untagged_sermons`, `extract_youtube_video_id`, `import_youtube_videos`, `net_wait_response`, `parse_sermon_title`, `request_youtube_feed_check`, `sermon_text_to_paragraphs`, `split_sermon_description`, `staff_comms_set_updated_at`, `staff_slide_set_updated_at`, `to_title_case`, `youtube_feed_url`, `youtube_unescape_xml`.
-- YouTube integration: RSS/XML feed ingestion (`youtube_feed_url`, `youtube_unescape_xml`, `extract_youtube_video_id`); staff can trigger on-demand feed check + sermon import via `request_youtube_feed_check`.
-- Sermon pipeline: import → title/description/text parsing → paragraph splitting → AI tagging.
-- Privilege inspection: use system catalog for privileges; the grants view name differs in this Postgres version.
+- Edge functions use Resend for email; `RESEND_API_KEY` / `RESEND_FROM_EMAIL` set at project level (shared across functions).
+- `send-form-email` deployed with JWT verify off (anonymous visitors trigger it via form submissions), replaces old browser-to-Formspree path; emails go to fixed staff inbox info@urfellowship.com. `send-rental-email` is separate (emails renter at submission-time address + configurable staff address).
+- Other functions: `invite-staff` requires sign-in; `admin-bootstrap` does not.
+- Security pattern: DB functions run elevated internally but executable only by authenticated staff.
+- Apply pending migrations before investigating missing functions.
+- Public DB functions include: `ai_tag_untagged_sermons`, `import_youtube_videos`, `parse_sermon_title`, `request_youtube_feed_check`, `sermon_text_to_paragraphs`, `split_sermon_description`, `staff_comms/staff_slide` timestamp triggers, YouTube XML helpers.
+- YouTube integration: RSS/XML feed ingestion; staff can trigger on-demand feed check/import. Sermon pipeline: import → parse → paragraphs → AI tagging.
+- Privilege inspection via system catalog; grants view name differs in this Postgres version.
 
 ## Open questions & assumptions
 
 - Assumed: AI tagging runs in-database or calls an external service; mechanism unconfirmed.
-- Unknown: whether frontend consumes these functions via RPC, and what `net_wait_response` serves.
-- Unknown: table schemas for sermons, staff_comms, staff_slide.
+- Unknown: whether frontend consumes DB functions via RPC; what `net_wait_response` serves; schemas for sermons, staff_comms, staff_slide.
+- E2E email delivery via `send-form-email` not yet verified with a real submission.
