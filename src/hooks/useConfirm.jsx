@@ -14,6 +14,16 @@ export const ConfirmProvider = ({ children }) => {
   const resolveRef = useRef(null);
 
   const confirm = useCallback((msg) => {
+    // Only one confirmation can be pending at a time (resolveRef/message
+    // is a single pair, not a queue). A fast double-click on the same
+    // trigger can call confirm() twice before the overlay even paints to
+    // block the second click - without this, the second call overwrote
+    // resolveRef, and the first call's promise then never resolved
+    // (nothing left holding its resolver), hanging that first await
+    // forever. Resolving the abandoned one with false first means a
+    // caller mid-await on it gets a definite answer (treated as
+    // cancelled) instead of hanging.
+    resolveRef.current?.(false);
     return new Promise((resolve) => {
       resolveRef.current = resolve;
       setMessage(msg);
