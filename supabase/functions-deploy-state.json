@@ -15,11 +15,11 @@
     },
     "send-form-email": {
       "hasChanged": false,
-      "hash": "ddca01aa4eb99613521eeebf3f87cde6243abbb133fde3271f0872983d0b15f8"
+      "hash": "413425a1a4fb835baf08aa7f58d6a6b757f7d3d511923d330e7ff8ae6b7eb432"
     },
     "send-rental-email": {
       "hasChanged": false,
-      "hash": "1091257189935ae9f15d6fcadde968e3a9634280a4a34a2f2d1e9fa91b2573ec"
+      "hash": "1595b14e63fc906fede90c59f6facf4c5577b20a0078a3a7d8fcd7ed08967116"
     }
   }
 }
