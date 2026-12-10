@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import supabase from '../lib/supabase';
 
 // Centralizes the fetch/insert/update/delete + loading/error boilerplate that
@@ -10,8 +10,17 @@ export function useSupabaseCrud(table, { orderBy, ascending = true } = {}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // fetchItems is called after every insert/update/delete, so two can
+  // genuinely overlap (e.g. a delete's refetch still in flight when an
+  // archive-toggle fires its own). Without this, whichever response
+  // happened to resolve last won regardless of which fetch started
+  // last - a slower, earlier fetch's response landing after a newer
+  // one's silently reverted the list to its pre-change state. Only the
+  // response matching the most recently *started* fetch is ever applied.
+  const fetchSeq = useRef(0);
 
   const fetchItems = useCallback(async () => {
+    const seq = ++fetchSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -19,12 +28,14 @@ export function useSupabaseCrud(table, { orderBy, ascending = true } = {}) {
       if (orderBy) query = query.order(orderBy, { ascending });
       const { data, error: fetchError } = await query;
       if (fetchError) throw fetchError;
+      if (seq !== fetchSeq.current) return;
       setItems(data || []);
     } catch (err) {
+      if (seq !== fetchSeq.current) return;
       console.error(`Error fetching ${table}:`, err);
       setError(err.message || 'Failed to load data');
     } finally {
-      setLoading(false);
+      if (seq === fetchSeq.current) setLoading(false);
     }
   }, [table, orderBy, ascending]);
 
