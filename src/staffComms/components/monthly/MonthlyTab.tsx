@@ -157,6 +157,14 @@ export const FLYER_SCALE_TIERS: ScaleParams[] = [
 const PAGE_CONTENT_WIDTH_PT = (8.5 - 0.5 * 2 - 0.5 * 2) * 72;
 const PAGE_CONTENT_HEIGHT_PT = (11 - 0.5 * 2) * 72;
 
+// Shared by estimateWrappedLines and estimateFlyerItemHeightPt's own
+// title-row wrap check below - same rough "how wide is this text" guess
+// either way, just used for a line *count* in one place and a fits/
+// doesn't-fit comparison in the other.
+function estimateTextWidthPt(text: string, fontSizePt: number): number {
+  return text.length * fontSizePt * 0.46;
+}
+
 function estimateWrappedLines(text: string, fontSizePt: number, widthPt: number): number {
   if (!text) return 0;
   const charsPerLine = Math.max(1, Math.floor(widthPt / (fontSizePt * 0.46)));
@@ -184,9 +192,21 @@ function estimateFlyerItemHeightPt(a: Announcement, s: ScaleParams): number {
   const text = stripLeadingTitle(rawText, a.title);
   const dateLabel = formatDateTimeList(a);
 
-  // Date/ministry sit beside the title on its own row now, not stacked
-  // underneath it, so they no longer add a line of their own here.
-  let h = Math.max(s.titleFontSize, dateLabel || a.ministry ? s.dateFontSize : 0) * 1.1 + s.titleMarginBottom;
+  // Title and date/ministry sit side by side on one row now (flex-wrap),
+  // not stacked - this guesses whether they actually fit on one line at
+  // this tier the same way estimateWrappedLines guesses text wrapping,
+  // and adds a second line's height when they don't. A long title next to
+  // a long date range can genuinely wrap in the real rendered flyer;
+  // without this the estimate silently under-counted that row, risking
+  // the exact page overflow this whole scale-picking system exists to
+  // prevent.
+  const titleRowFontSize = Math.max(s.titleFontSize, dateLabel || a.ministry ? s.dateFontSize : 0);
+  const titleRowWidth = estimateTextWidthPt(a.title || '', s.titleFontSize)
+    + (dateLabel ? estimateTextWidthPt(dateLabel, s.dateFontSize) + 8 : 0)
+    + (a.ministry ? estimateTextWidthPt(a.ministry, s.contactFontSize) + 22 : 0);
+  const titleRowLines = titleRowWidth > PAGE_CONTENT_WIDTH_PT ? 2 : 1;
+
+  let h = titleRowFontSize * 1.1 * titleRowLines + s.titleMarginBottom;
   if (text) h += estimateWrappedLines(text, s.bodyFontSize, PAGE_CONTENT_WIDTH_PT) * s.bodyFontSize * 1.4;
   if (a.contact_info) h += s.contactFontSize * 1.2 + s.contactMarginTop;
   h += s.itemPadV * 72 * 2; // top + bottom item padding
