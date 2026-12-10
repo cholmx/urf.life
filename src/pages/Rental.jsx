@@ -115,14 +115,22 @@ const Rental=()=> {
       if (!formData.event_type) return {field: 'event_type',message: 'Select an event type.'};
       if (!formData.event_name.trim()) return {field: 'event_name',message: 'Event name is required.'};
       if (!formData.purpose.trim()) return {field: 'purpose',message: 'Tell us the purpose of your event.'};
-      if (!formData.guest_count) return {field: 'guest_count',message: 'Estimated number of guests is required.'};
+      if (!formData.guest_count || parseInt(formData.guest_count,10) < 1) return {field: 'guest_count',message: 'Estimated number of guests must be at least 1.'};
       if (!formData.event_date) return {field: 'event_date',message: 'Event date is required.'};
       if (formData.event_date < getTodayDateString()) return {field: 'event_date',message: 'Event date cannot be in the past.'};
       if (!formData.event_start_time) return {field: 'event_start_time',message: 'Event start and end time are required.'};
       if (!formData.event_end_time) return {field: 'event_end_time',message: 'Event start and end time are required.'};
+      // TIME_OPTIONS values are zero-padded 24h "HH:MM" strings, so string
+      // comparison sorts the same as the times themselves.
+      if (formData.event_start_time && formData.event_end_time && formData.event_end_time <= formData.event_start_time) {
+        return {field: 'event_end_time',message: 'End time must be after the start time.'};
+      }
       if (!formData.setup_schedule) return {field: 'setup_schedule',message: 'Select your setup schedule.'};
       if (!formData.setup_arrival_time) return {field: 'setup_arrival_time',message: 'Setup arrival and departure time are required.'};
       if (!formData.setup_departure_time) return {field: 'setup_departure_time',message: 'Setup arrival and departure time are required.'};
+      if (formData.setup_arrival_time && formData.setup_departure_time && formData.setup_departure_time <= formData.setup_arrival_time) {
+        return {field: 'setup_departure_time',message: 'Setup departure time must be after the arrival time.'};
+      }
       return null;
     }
     if (current===2) {
