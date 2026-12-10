@@ -171,8 +171,15 @@ export function isMonthlyActive(a: Announcement, today: string): boolean {
   if (a.is_recurring) return true;
 
   // A one-time item with no date at all is "ongoing" (runs until removed) -
-  // always include it, same as before.
-  const eventDate = earliestEventDate(a);
+  // always include it, same as before. getNextOccurrenceDate, not
+  // earliestEventDate, so a one-time item with several event_dates is
+  // judged by whichever one is actually next relative to today, not
+  // always its earliest - the earliest-only version dropped a multi-date
+  // item off the flyer entirely once its first date had passed, even with
+  // a later date still due this month (e.g. a retreat on Jan 10 + Mar 14:
+  // on the March flyer this returned Jan 10, which read as "not this
+  // month" and silently excluded it from March's flyer).
+  const eventDate = getNextOccurrenceDate(a, today);
   if (!eventDate) return true;
 
   // Only the displayed month, plus the first week of the next month - not
@@ -207,10 +214,8 @@ function earliestEventDate(a: Announcement): string | null {
 // already ended) so a retired-but-not-yet-archived item still sorts
 // somewhere sensible instead of dropping to "dateless, sorts last".
 function monthlySortDate(a: Announcement, today: string): string | null {
-  if (a.recurrence_type !== 'one_time') {
-    const next = getNextOccurrenceDate(a, today);
-    if (next) return next;
-  }
+  const next = getNextOccurrenceDate(a, today);
+  if (next) return next;
   return earliestEventDate(a);
 }
 

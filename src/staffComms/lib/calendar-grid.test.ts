@@ -321,4 +321,28 @@ describe('getNextOccurrenceDate', () => {
     expect(getNextOccurrenceDate(a, '2026-09-19')).toBe('2026-09-19');
     expect(getNextOccurrenceDate(a, '2026-09-21')).toBeNull();
   });
+
+  it('advances a one-time item with multiple event_dates to the next upcoming one, not always the earliest', () => {
+    // event_date only ever holds the earliest of event_dates (see
+    // syncDatesFromArray) - this is exactly the case that broke the
+    // public calendar's displayed date, the Happenings email, and the
+    // Monthly Flyer (an item with a later date still due this month
+    // vanished off the flyer once its earliest date had passed).
+    const a = makeAnnouncement({
+      recurrence_type: 'one_time',
+      event_date: '2026-01-10',
+      event_dates: ['2026-01-10', '2026-03-14'],
+    });
+    expect(getNextOccurrenceDate(a, '2026-01-01')).toBe('2026-01-10');
+    expect(getNextOccurrenceDate(a, '2026-02-01')).toBe('2026-03-14');
+  });
+
+  it('falls back to the latest event_date once every date of a one-time item has passed', () => {
+    const a = makeAnnouncement({
+      recurrence_type: 'one_time',
+      event_date: '2026-01-10',
+      event_dates: ['2026-01-10', '2026-03-14'],
+    });
+    expect(getNextOccurrenceDate(a, '2026-04-01')).toBe('2026-03-14');
+  });
 });

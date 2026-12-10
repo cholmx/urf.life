@@ -122,7 +122,23 @@ export function getNextOccurrenceDate(a: Announcement, today: string): string | 
   // separate is_recurring flag - occursOn doesn't consult is_recurring
   // at all, so an item whose flag drifted out of sync with its type
   // would otherwise get treated differently by the two functions.
-  if (a.recurrence_type === 'one_time') return a.event_date;
+  if (a.recurrence_type === 'one_time') {
+    // A one-time item can carry several dates (event_dates), with
+    // event_date holding only the earliest for sorting purposes (see
+    // syncDatesFromArray in AnnouncementForm) - returning event_date
+    // unconditionally meant every caller of this function (the public
+    // Events page's displayed date, the Happenings email, and the
+    // Monthly Flyer's active-this-month check) kept showing/using the
+    // first date forever, even once a later one was the one still
+    // upcoming - the flyer in particular would drop the item entirely
+    // once that first date passed, despite a real date still ahead.
+    if (a.event_dates?.length) {
+      const upcoming = [...a.event_dates].filter(d => d >= today).sort();
+      if (upcoming.length) return upcoming[0];
+      return [...a.event_dates].sort().pop() ?? a.event_date;
+    }
+    return a.event_date;
+  }
   if (!a.event_date) return null;
   if (a.recurrence_end_date && a.recurrence_end_date < today) return null;
 

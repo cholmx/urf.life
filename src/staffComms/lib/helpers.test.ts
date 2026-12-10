@@ -406,6 +406,15 @@ describe('isMonthlyActive', () => {
     expect(isMonthlyActive(a, OCT_TODAY)).toBe(true);
   });
 
+  it('does not drop a multi-date item once its earliest date has passed, if a later date is still due this month', () => {
+    // event_date only ever holds the earliest of event_dates - using it
+    // (or earliestEventDate) directly here made a multi-date item vanish
+    // off the flyer entirely once its first date had passed, even with a
+    // real occurrence still due this month.
+    const a = makeAnnouncement({ monthly_include: true, event_date: '2026-08-10', event_dates: ['2026-08-10', '2026-10-25'] });
+    expect(isMonthlyActive(a, OCT_TODAY)).toBe(true);
+  });
+
   it('always includes a dateless one-time (ongoing) item', () => {
     const a = makeAnnouncement({ monthly_include: true, event_date: null, event_dates: [] });
     expect(isMonthlyActive(a, OCT_TODAY)).toBe(true);
