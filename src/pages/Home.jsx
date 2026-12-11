@@ -289,7 +289,7 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
     : isOrange
       ? {background: 'linear-gradient(180deg, #F9B05F 0%, #F9AB55 100%)'}
       : isYellow
-        ? {background: 'linear-gradient(180deg, #FF9264 0%, #FC7E50 100%)'}
+        ? {background: 'linear-gradient(180deg, #EE8663 0%, #C65E3B 100%)'}
         : isFeatured
           ? {background: 'linear-gradient(180deg, #C96747 0%, #C65D3B 100%)'}
           : {};
