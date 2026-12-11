@@ -88,12 +88,17 @@ const Home=()=> {
     {title: 'Table Group Sign-Up',description: 'Join a small group',icon: FiUsers,path: '/table-group-signup',isInternal: true},
     {title: 'Facility Rental',description: 'Request to use our space',icon: FiKey,path: '/rental',isInternal: true},
     {title: 'Join Realm',description: 'Our online community',icon: FiUserPlus,path: '/join-realm',isInternal: true},
-    ...(hasResources ? [{title: 'Resources',description: 'Books, links & materials',icon: FiBookOpen,path: '/resources',isInternal: true}] : [])
+    // Same "still has at least one active one" gate ClassRegistration's own
+    // fetch applies (isClassListingActive) - hasClasses already reflects
+    // that, so this button and the page it links to never disagree about
+    // whether there's anything to show.
+    ...(hasClasses ? [{title: 'Upcoming Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true}] : [])
   ];
 
   const quickLinks=[
     {title: 'Contact',icon: FiMail,path: '/contact',isInternal: true},
     {title: 'Calendar',icon: FiCalendar,path: '/calendar',isInternal: true},
+    ...(hasResources ? [{title: 'Resources',icon: FiBookOpen,path: '/resources',isInternal: true}] : []),
     {title: 'Realm',icon: FiLogIn,path: 'https://onrealm.org/urfellowship/'},
     {title: 'Website',icon: FiGlobe,path: 'https://urfellowship.com'}
   ];
