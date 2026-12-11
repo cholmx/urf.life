@@ -1,30 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { FiFileText, FiEye, FiHelpCircle, FiCamera } from 'react-icons/fi';
+import React, { useState } from 'react';
+import { FiFileText, FiEye, FiHelpCircle } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
-import supabase from '../lib/supabase';
 import CampaignUpdatesManager from './admin-capital-campaign/CampaignUpdatesManager';
 import CampaignVisionManager from './admin-capital-campaign/CampaignVisionManager';
 import CampaignFaqsManager from './admin-capital-campaign/CampaignFaqsManager';
-import LivingStonesModeration from './admin-capital-campaign/LivingStonesModeration';
 
-// Each tab owns its own table via useSupabaseCrud (see the four
-// sub-components); this component is just the tab switcher. The pending
-// photo count seeds from a lightweight count-only query on mount (so the
-// badge is right even before the Living Stones tab is ever opened), then
-// LivingStonesModeration keeps it fresh once mounted.
+// Each tab owns its own table via useSupabaseCrud (see the three
+// sub-components); this component is just the tab switcher.
 const AdminCapitalCampaign = () => {
   const [activeSection, setActiveSection] = useState('updates');
-  const [pendingCount, setPendingCount] = useState(0);
-
-  useEffect(() => {
-    supabase
-      .from('living_stones_photos')
-      .select('*', { count: 'exact', head: true })
-      .eq('approved', false)
-      .then(({ count }) => setPendingCount(count || 0));
-  }, []);
-
-  const handlePendingCountChange = useCallback((count) => setPendingCount(count), []);
 
   return (
     <div className="space-y-6">
@@ -64,28 +48,11 @@ const AdminCapitalCampaign = () => {
             <span>FAQs</span>
           </div>
         </button>
-        <button
-          onClick={() => setActiveSection('living-stones')}
-          className={`px-4 py-2 font-medium transition-colors relative ${
-            activeSection === 'living-stones' ? 'text-primary border-b-2 border-primary' : 'text-text-light hover:text-text-primary'
-          }`}
-        >
-          <div className="flex items-center space-x-2">
-            <SafeIcon icon={FiCamera} className="h-4 w-4" />
-            <span>Living Stones</span>
-            {pendingCount > 0 && (
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold text-white" style={{ backgroundColor: '#F9AB55' }}>
-                {pendingCount}
-              </span>
-            )}
-          </div>
-        </button>
       </div>
 
       {activeSection === 'updates' && <CampaignUpdatesManager />}
       {activeSection === 'vision' && <CampaignVisionManager />}
       {activeSection === 'faqs' && <CampaignFaqsManager />}
-      {activeSection === 'living-stones' && <LivingStonesModeration onPendingCountChange={handlePendingCountChange} />}
     </div>
   );
 };
