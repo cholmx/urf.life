@@ -232,7 +232,7 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
     : `relative overflow-hidden p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block text-center group flex flex-col justify-center items-center w-full hover:shadow-[0_0_20px_rgba(249,171,85,0.5)]${stretch ? ' h-full' : ' min-h-[160px] md:min-h-[200px]'}`;
 
   const featuredClasses = gradient ? "" : "text-white";
-  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] hover:from-[#487f6c] hover:to-[#487f6c] text-white";
+  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] hover:from-[#2b5354] hover:to-[#2b5354] text-white";
 
   const iconColor = isOrange ? 'text-text-primary' : 'text-white';
   const textColor = isOrange ? 'text-text-primary' : 'text-white';
@@ -259,7 +259,7 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
         </div>
       ) : (
         <div className="relative z-10 flex flex-col items-center">
-          <div className="p-2.5 rounded-xl bg-[#264647] mb-2.5 md:mb-3 transition-all duration-300 group-hover:scale-110 group-hover:bg-[#5f8e78]">
+          <div className="p-2.5 rounded-xl bg-[#264647] mb-2.5 md:mb-3 transition-all duration-300 group-hover:scale-110 group-hover:bg-[#346566]">
             <SafeIcon icon={icon} className="h-5 w-5 md:h-6 md:w-6 text-white" />
           </div>
           <h3 className="text-sm md:text-base font-bold font-gsans leading-tight text-white">{title}</h3>
