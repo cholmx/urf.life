@@ -184,7 +184,7 @@ const Home=()=> {
                   <span className="font-caladea italic text-xs uppercase tracking-widest text-text-light">Quick Links</span>
                   <div className="h-px w-10 bg-text-light/30"></div>
                 </motion.div>
-                <div className="flex flex-wrap justify-center gap-3 w-full max-w-[344px] md:max-w-[711px]">
+                <div className="flex flex-nowrap justify-center gap-2 md:gap-3 w-full max-w-[344px] md:max-w-[711px]">
                   {quickLinks.map((link, i) => (
                     <QuickLinkButton key={link.title} {...link} delay={0.5 + i * 0.05} />
                   ))}
@@ -304,16 +304,13 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
   );
 };
 
-const QuickLinkButton = ({ title, icon, path, isInternal = false, delay = 0 }) => {
-  const className = "relative overflow-hidden px-4 py-3 rounded-xl card-clay border border-black/8 hover:border-primary/30 transition-all duration-300 hover:-translate-y-1 active:scale-95 group flex items-center gap-2.5 w-[130px] md:w-[150px] justify-center";
+const QuickLinkButton = ({ title, path, isInternal = false, delay = 0 }) => {
+  const className = "relative overflow-hidden px-3 md:px-4 py-3 rounded-xl card-clay border border-black/8 hover:border-primary/30 transition-all duration-300 hover:-translate-y-1 active:scale-95 group flex items-center justify-center flex-1 min-w-0";
   const inner = (
-    <>
-      <SafeIcon icon={icon} className="h-4 w-4 text-primary transition-transform duration-300 group-hover:scale-110 flex-shrink-0" />
-      <span className="text-[11px] md:text-xs font-extrabold font-gsans text-text-primary group-hover:text-primary transition-colors duration-200">{title}</span>
-    </>
+    <span className="text-[11px] md:text-xs font-extrabold font-gsans text-text-primary group-hover:text-primary transition-colors duration-200 whitespace-nowrap">{title}</span>
   );
   return (
-    <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.25, delay}}>
+    <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}} transition={{duration: 0.25, delay}} className="flex-1 min-w-0">
       {isInternal ? (
         <Link to={path} className={className}>{inner}</Link>
       ) : (
