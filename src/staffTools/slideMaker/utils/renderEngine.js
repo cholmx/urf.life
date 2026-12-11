@@ -85,6 +85,18 @@ export function render(canvas, tmplId, data, brand, bgImg, overlayColor, ov, blu
   switch (tmplId) {
     case "minimal": renderers.renderMinimal(ctx, data, brand, contentW, canvasW, canvasH); break;
     case "left_block": renderers.renderLeftBlock(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "inset": renderers.renderInset(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "ribbon": renderers.renderRibbon(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "bold": renderers.renderBold(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "bento": renderers.renderBento(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "swiss": renderers.renderSwiss(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "stripe": renderers.renderStripe(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "studio": renderers.renderStudio(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "mega": renderers.renderMega(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "calm": renderers.renderCalm(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "split": renderers.renderSplit(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "editorial": renderers.renderEditorial(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
+    case "statement": renderers.renderStatement(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
     default: renderers.renderLeftBlock(ctx, data, brand, contentW, margin, canvasW, canvasH); break;
   }
 

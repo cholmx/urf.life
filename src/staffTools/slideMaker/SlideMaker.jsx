@@ -289,11 +289,14 @@ function pickAutoFontPairing(fontPairings) {
   return fontFieldsFromPairing(pairing);
 }
 
-// Coin flip between the two template renderers (see renderEngine.js) so an
-// automatic slide sometimes comes out centered instead of always
-// left-aligned.
+// Every template renderer this tool has (see renderEngine.js's switch) -
+// picked from at random for each automatic slide, so the Happenings queue
+// comes back with real visual variety instead of just the original
+// left-aligned/centered coin flip.
+const AUTO_TEMPLATES = ["left_block", "minimal", "inset", "ribbon", "bold", "bento", "swiss", "stripe", "studio", "mega", "calm", "split", "editorial", "statement"];
+
 function pickAutoTemplate() {
-  return Math.random() < 0.5 ? "left_block" : "minimal";
+  return AUTO_TEMPLATES[Math.floor(Math.random() * AUTO_TEMPLATES.length)];
 }
 
 // How faint the branded chevron-mark watermark (see MARK_OVERLAYS) reads

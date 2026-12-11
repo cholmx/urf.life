@@ -207,3 +207,29 @@ export function drawOverlay(ctx, cw, ch, bgColor, ov) {
   ctx.fillStyle = `rgba(${overlayColor[0]},${overlayColor[1]},${overlayColor[2]},${alpha})`;
   ctx.fillRect(0, 0, cw, ch);
 }
+
+// Same rounded-rect path as clipRounded above, but at an arbitrary x/y
+// instead of always the canvas origin - used by the color-block template
+// renderers (Bento's cards, Inset's border, etc. - see
+// templateRenderers.js) to fill or stroke a rounded rect that isn't the
+// whole canvas. Caller opens/closes the path itself (fill(), stroke(), or
+// clip()) so the same path works for all three.
+export function roundRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  if (radius === 0) {
+    ctx.rect(x, y, w, h);
+    ctx.closePath();
+    return;
+  }
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
