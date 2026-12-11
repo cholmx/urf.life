@@ -228,7 +228,7 @@ const Home=()=> {
 
 const HomeButton = ({ title, description, icon, path, isFeatured = false, isInternal = true, delay = 0, gradient = false, isYellow = false, isOrange = false, isLastOdd = false, stretch = false }) => {
   const baseClasses = isFeatured
-    ? "relative overflow-hidden p-4 md:p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block group w-full hover:shadow-[0_0_20px_rgba(249,171,85,0.5)]"
+    ? "relative overflow-hidden p-3 md:p-4 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block group w-full hover:shadow-[0_0_20px_rgba(249,171,85,0.5)]"
     : `relative overflow-hidden p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block text-center group flex flex-col justify-center items-center w-full hover:shadow-[0_0_20px_rgba(249,171,85,0.5)]${stretch ? ' h-full' : ' min-h-[160px] md:min-h-[200px]'}`;
 
   const featuredClasses = gradient ? "" : "text-white";
