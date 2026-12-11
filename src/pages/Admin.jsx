@@ -1,7 +1,7 @@
 import React,{useState,useEffect,lazy,Suspense} from 'react';
 import {Link} from 'react-router-dom';
 import {motion,AnimatePresence} from 'framer-motion';
-import { FiPlay, FiBookOpen, FiHome, FiLock, FiStar, FiHeart, FiUsers, FiUserPlus, FiTrendingUp, FiMessageSquare, FiGrid, FiLogOut, FiInbox, FiMic, FiPrinter, FiCalendar, FiArchive, FiMail, FiImage, FiClipboard, FiMenu, FiX, FiKey } from 'react-icons/fi';
+import { FiPlay, FiBookOpen, FiHome, FiLock, FiStar, FiHeart, FiUsers, FiUserPlus, FiTrendingUp, FiMessageSquare, FiGrid, FiLogOut, FiInbox, FiMic, FiPrinter, FiCalendar, FiArchive, FiMail, FiImage, FiClipboard, FiMenu, FiX, FiKey, FiBell } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
 import supabase, {extractFunctionErrorMessage} from '../lib/supabase';
 import {SkeletonBox,LoadingTransition} from '../components/LoadingSkeletons';
@@ -23,6 +23,7 @@ import NotificationBell from '../components/admin-submissions/NotificationBell';
 const AdminSermons = lazy(() => import('../components/AdminSermons'));
 const AdminResources = lazy(() => import('../components/AdminResources'));
 const AdminFeaturedButtons = lazy(() => import('../components/AdminFeaturedButtons'));
+const AdminSiteBanner = lazy(() => import('../components/AdminSiteBanner'));
 const AdminMinistries = lazy(() => import('../components/AdminMinistries'));
 const AdminStaffContacts = lazy(() => import('../components/AdminStaffContacts'));
 const AdminCapitalCampaign = lazy(() => import('../components/AdminCapitalCampaign'));
@@ -60,6 +61,7 @@ const NAV_SECTIONS=[
       {id: 'ministries',label: 'Ministries',icon: FiHeart},
       {id: 'staff',label: 'Staff Contacts',icon: FiUsers},
       {id: 'featured',label: 'Featured Buttons',icon: FiStar},
+      {id: 'banner',label: 'Site Banner',icon: FiBell},
     ],
   },
   {
@@ -463,6 +465,8 @@ const Admin=()=> {
         return <AdminStaffContacts />;
       case 'featured':
         return <AdminFeaturedButtons />;
+      case 'banner':
+        return <AdminSiteBanner />;
       case 'campaign':
         return <AdminCapitalCampaign />;
       case 'comments':

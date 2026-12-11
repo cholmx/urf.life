@@ -6,6 +6,7 @@ import './App.css'
 import Home from './pages/Home'
 import ErrorBoundary from './components/ErrorBoundary'
 import { LoadingSpinner } from './components/LoadingSpinner'
+import SiteBanner from './components/SiteBanner'
 import { ToastProvider } from './hooks/useToast'
 import { ConfirmProvider } from './hooks/useConfirm'
 import supabase from './lib/supabase'
@@ -105,6 +106,15 @@ const AuthRedirectBridge = () => {
   return null
 }
 
+// The admin dashboard is staff-only and has its own layout - the public
+// notice bar above has nothing to add there, so it's hidden on /admin
+// rather than rendered unconditionally with everything else in App.
+const SiteBannerGate = () => {
+  const location = useLocation()
+  if (location.pathname.startsWith('/admin')) return null
+  return <SiteBanner />
+}
+
 const AnimatedRoutes = () => {
   const location = useLocation()
   return (
@@ -161,6 +171,7 @@ function App() {
           <Router>
             <div className="min-h-screen bg-accent">
               <AuthRedirectBridge />
+              <SiteBannerGate />
               <AnimatedRoutes />
             </div>
           </Router>
