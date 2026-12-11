@@ -177,12 +177,6 @@ const DARK_OVERLAY_OPTIONS = [
 // was a flat 80, now 8% lighter.
 const LIGHT_WASH_OV = 74;
 
-// How far apart (on the 0-1 hexBrightness scale) a text color and its
-// background need to read before they're trusted to actually contrast -
-// below this, both sides are "medium" enough that reading them is a
-// strain no matter which of a swatch's curated text options got picked.
-// See pickContrastingTextColor.
-const MIN_CONTRAST_DIFF = 0.5;
 
 // What a photo-overlay wash actually looks like once rendered: the
 // overlay color at its own strength (ov, 0-100) blended over the photo's
@@ -197,41 +191,26 @@ function blendedBrightness(overlayHex, ov, baseBrightness) {
   return strength * hexBrightness(overlayHex) + (1 - strength) * baseBrightness;
 }
 
-// Picks a text color that actually contrasts against a background of the
-// given (already-blended, where relevant) brightness, instead of trusting
-// a swatch's own curated text-color list - or a single forced color - to
-// always be safe. A swatch that's itself medium-brightness (see above)
-// can have every one of its "intended" text options read as medium-on-
-// medium once blended in, which is exactly the "two mediums" failure this
-// guards against. Falls back to pure white or pure black, whichever side
-// of the midpoint the background sits on, when nothing given clears the
-// bar - that pairing has enough contrast against literally any background.
-function pickContrastingTextColor(options, bgBrightness) {
-  const withDiff = (options || []).map(o => ({hex: o.hex, diff: Math.abs(hexBrightness(o.hex) - bgBrightness)}));
-  const safe = withDiff.filter(o => o.diff >= MIN_CONTRAST_DIFF);
-  const pool = safe.length > 0 ? safe : [{hex: bgBrightness < 0.5 ? "#FFFFFF" : "#000000"}];
-  return pool[Math.floor(Math.random() * pool.length)].hex;
-}
-
-// For a solid Palette-tab background with no photo/overlay involved, the
-// staff picked these exact text colors against this exact hex - there's
-// no blended/unpreviewed brightness for MIN_CONTRAST_DIFF to guard
-// against here, so (unlike pickContrastingTextColor above) this trusts
-// every one of their picks equally instead of silently narrowing most
-// solid backgrounds down to whichever single option happens to clear
-// that bar. Only falls back to plain white/black when the background
-// has no text colors configured at all.
-function pickTextColorForSolid(textColors, bgBrightness) {
+// Every text color here was picked by staff in the Palette tab
+// specifically to go with this background (or, for a photo/overlay
+// slide, this overlay wash) - no algorithmic contrast veto second-
+// guesses that choice anymore (a prior version silently dropped options
+// that didn't clear a brightness-difference threshold, which could
+// narrow a background's whole curated list down to a single color, or
+// force plain black/white that wasn't even one of the staff's own
+// picks). Only falls back to plain white/black when nothing is
+// configured at all.
+function pickTextColor(textColors, bgBrightness) {
   if (textColors && textColors.length > 0) {
     return textColors[Math.floor(Math.random() * textColors.length)].hex;
   }
   return bgBrightness < 0.5 ? "#FFFFFF" : "#000000";
 }
 
-// Unlike pickContrastingTextColor, an accent color isn't picked for
-// contrast/readability - it's a deliberate design choice (a bar, panel,
-// or stripe color on the 12 color-block layouts - see templateRenderers.js),
-// so any of a background's own staff-picked accentColors is fair game.
+// An accent color isn't picked for contrast/readability either - it's a
+// deliberate design choice (a bar, panel, or stripe color on the 12
+// color-block layouts - see templateRenderers.js), so any of a
+// background's own staff-picked accentColors is fair game.
 // Returns null when the background has none set yet, which tells the
 // renderer to fall back to its own hash-based pick (pickAccentColor in
 // templateRenderers.js) instead.
@@ -243,10 +222,8 @@ function pickAccentColorFromList(list) {
 // Buckets the texture's average brightness into the dark/light background
 // it reads best against, picks an overlay (dark bucket: one of the five
 // options above; light bucket: whatever's currently in the Palette tab's
-// rotation), and a text color that actually contrasts against how that
-// overlay renders once blended with the photo underneath (see
-// blendedBrightness/pickContrastingTextColor) - not just whichever of the
-// bucket's or overlay's curated options random happens to land on.
+// rotation), and a text color from whichever of that overlay's or
+// bucket's own curated options random lands on (see pickTextColor).
 //
 // avoidOverlayColors excludes colors from the random pick entirely (not
 // just a reroll-and-hope) - used to keep adjacent queue slides from
@@ -264,7 +241,7 @@ function autoBrandForBrightness(brightness, avoidOverlayColors = [], darkBucket,
     const overlay = pool[Math.floor(Math.random() * pool.length)];
     const effectiveBg = blendedBrightness(overlay.color, overlay.ov, brightness);
     const candidates = overlay.textColor ? [{hex: overlay.textColor}] : bucket.textColors;
-    const textColor = pickContrastingTextColor(candidates, effectiveBg);
+    const textColor = pickTextColor(candidates, effectiveBg);
     return {bgColor: bucket.hex, textColor, overlayColor: overlay.color, ov: overlay.ov, accentColor: pickAccentColorFromList(bucket.accentColors)};
   }
   // Light bucket wash draws from whatever's currently in the Palette
@@ -278,11 +255,11 @@ function autoBrandForBrightness(brightness, avoidOverlayColors = [], darkBucket,
   if (pool.length > 0) {
     const choice = pool[Math.floor(Math.random() * pool.length)];
     const effectiveBg = blendedBrightness(choice.hex, LIGHT_WASH_OV, brightness);
-    const textColor = pickContrastingTextColor(choice.textColors, effectiveBg);
+    const textColor = pickTextColor(choice.textColors, effectiveBg);
     return {bgColor: bucket.hex, textColor, overlayColor: choice.hex, ov: LIGHT_WASH_OV, accentColor: pickAccentColorFromList(choice.accentColors)};
   }
   const effectiveBg = blendedBrightness(bucket.hex, LIGHT_WASH_OV, brightness);
-  return {bgColor: bucket.hex, textColor: pickContrastingTextColor(bucket.textColors, effectiveBg), overlayColor: bucket.hex, ov: LIGHT_WASH_OV, accentColor: pickAccentColorFromList(bucket.accentColors)};
+  return {bgColor: bucket.hex, textColor: pickTextColor(bucket.textColors, effectiveBg), overlayColor: bucket.hex, ov: LIGHT_WASH_OV, accentColor: pickAccentColorFromList(bucket.accentColors)};
 }
 
 // Resolves one staff-managed pairing (see getFontPairings in
@@ -402,7 +379,7 @@ async function computeAutoSlide(entry, avoidOverlayColors = [], marks = [], font
   const tmpl = pickAutoTemplate();
   if (entry.solid) {
     const bg = entry.solid;
-    const textColor = pickTextColorForSolid(bg.textColors, hexBrightness(bg.hex));
+    const textColor = pickTextColor(bg.textColors, hexBrightness(bg.hex));
     const mark = await pickMarkOverlay(hexBrightness(bg.hex) >= 0.5, marks);
     return {img: null, bgColor: bg.hex, textColor, overlayColor: null, ov: 0, blur: 0, tmpl, ...mark, ...font, accentColor: pickAccentColorFromList(bg.accentColors)};
   }
