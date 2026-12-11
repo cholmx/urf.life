@@ -17,14 +17,17 @@ const BATHROOM_NOTE_LINES = [
 ];
 
 const TEAL = '#1C2A2B';
-const ACCENT = '#5B8B75';
+const ACCENT = '#3b7c6c';
 const GOLD = '#F9AB55';
 // Its own constants rather than font.display/font.body - this is printed
 // material representing the public site, independent of whatever the
-// admin UI's own fonts happen to be set to. FLYER_FONT is the display
-// face (month heading, item titles, the date/time/place line beside each
-// title); FLYER_BODY_FONT is the running body copy underneath.
+// admin UI's own fonts happen to be set to. FLYER_FONT is the month
+// heading's own face; FLYER_TIGHT_FONT is every other display piece
+// (item titles, the date/time/place line beside each title, the org
+// line, the Events & Announcements subtitle); FLYER_BODY_FONT is the
+// running body copy underneath.
 const FLYER_FONT = "'Google Sans Flex', sans-serif";
+const FLYER_TIGHT_FONT = "'Inter Tight', sans-serif";
 const FLYER_BODY_FONT = "'Inter', sans-serif";
 
 // Weekly/biweekly/monthly items only ever store their very first session
@@ -267,7 +270,7 @@ function buildFlyerHTML(items: Announcement[], today: string, bathroomVariant: b
         const isWC = a.scope === 'whole_church';
         const dateLabel = escapeHtml(formatDateTimeList(a, today));
         const dateSpan = dateLabel
-          ? `<span style="font-family:${FLYER_FONT};font-size:${s.dateFontSize}pt;font-weight:700;color:${ACCENT};letter-spacing:0.05em;white-space:nowrap;flex-shrink:0;">${dateLabel}</span>`
+          ? `<span style="font-family:${FLYER_TIGHT_FONT};font-size:${s.dateFontSize}pt;font-weight:700;color:${ACCENT};letter-spacing:0.05em;white-space:nowrap;flex-shrink:0;">${dateLabel}</span>`
           : '';
         const ministryTag = ministry
           ? `<span style="font-family:${FLYER_BODY_FONT};font-size:${Math.max(s.contactFontSize - 0.5, 7)}pt;font-weight:700;color:${TEAL};background:${isWC ? C.cardAlt : '#FFFFFF'};border-radius:999px;padding:1pt 7pt;letter-spacing:0.04em;white-space:nowrap;flex-shrink:0;">${ministry}</span>`
@@ -280,7 +283,7 @@ function buildFlyerHTML(items: Announcement[], today: string, bathroomVariant: b
           <div style="display:flex;gap:${s.gap}in;padding:${s.itemPadV}in 0;${border}align-items:flex-start;">
             <div style="flex:1;min-width:0;">
               <div style="margin-bottom:${s.titleMarginBottom}pt;display:flex;justify-content:space-between;align-items:baseline;gap:8pt;flex-wrap:wrap;">
-                <div style="font-family:${FLYER_FONT};font-size:${s.titleFontSize}pt;font-weight:700;color:#172B2C;letter-spacing:-0.01em;line-height:1.1;">${title}</div>
+                <div style="font-family:${FLYER_TIGHT_FONT};font-size:${s.titleFontSize}pt;font-weight:800;color:#002E2B;letter-spacing:-0.01em;line-height:1.1;">${title}</div>
                 <div style="line-height:1.1;display:flex;gap:4pt;align-items:center;flex-wrap:wrap;flex-shrink:0;">
                   ${dateSpan}
                   ${ministryTag}
@@ -302,9 +305,9 @@ function buildFlyerHTML(items: Announcement[], today: string, bathroomVariant: b
   return `
     <div style="width:8.5in;min-height:11in;background:#fff;font-family:${FLYER_BODY_FONT};display:flex;flex-direction:column;box-sizing:border-box;padding:0.5in;">
       <div style="padding:${s.headerPadV}in 0 ${s.headerPadV * 0.54}in;flex-shrink:0;text-align:center;border-bottom:3pt solid ${GOLD};">
-        <div style="font-family:${FLYER_BODY_FONT};font-size:${s.orgFontSize}pt;font-weight:700;letter-spacing:0.04em;color:${TEAL};margin-bottom:8pt;">Upper Room Fellowship &nbsp;·&nbsp; urf.life</div>
-        <div style="font-family:${FLYER_FONT};font-size:${s.monthFontSize}pt;font-weight:800;text-transform:uppercase;color:#172B2C;letter-spacing:-0.01em;line-height:0.95;margin-bottom:8pt;">${monthLabel}</div>
-        <div style="font-family:${FLYER_FONT};font-size:${s.subtitleFontSize}pt;font-weight:600;color:${ACCENT};letter-spacing:0.04em;">Events &amp; Announcements</div>
+        <div style="font-family:${FLYER_TIGHT_FONT};font-size:${s.orgFontSize}pt;font-weight:700;letter-spacing:0.04em;color:${TEAL};margin-bottom:8pt;">Upper Room Fellowship &nbsp;·&nbsp; urf.life</div>
+        <div style="font-family:${FLYER_FONT};font-size:${s.monthFontSize}pt;font-weight:900;text-transform:uppercase;color:#002E2B;letter-spacing:-0.01em;line-height:0.95;margin-bottom:8pt;">${monthLabel}</div>
+        <div style="font-family:${FLYER_TIGHT_FONT};font-size:${s.subtitleFontSize}pt;font-weight:700;color:${ACCENT};letter-spacing:0.04em;">Events &amp; Announcements</div>
       </div>
       <div style="flex:1;padding:${s.bodyPadV}in ${s.bodyPadH}in ${s.bodyPadV * 0.67}in;background:#fff;display:flex;flex-direction:column;">
         ${itemsHTML}
@@ -326,13 +329,13 @@ function FlyerPagePreview({ announcements, today, bathroomVariant }: {
     <div style={{ width: '8.5in', minHeight: '11in', background: '#ffffff', fontFamily: FLYER_BODY_FONT, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: '0.5in' }}>
 
       <div style={{ padding: `${s.headerPadV}in 0 ${s.headerPadV * 0.54}in`, flexShrink: 0, textAlign: 'center', borderBottom: `3pt solid ${GOLD}` }}>
-        <div style={{ fontFamily: FLYER_BODY_FONT, fontSize: `${s.orgFontSize}pt`, fontWeight: 700, letterSpacing: '0.04em', color: TEAL, marginBottom: '8pt' }}>
+        <div style={{ fontFamily: FLYER_TIGHT_FONT, fontSize: `${s.orgFontSize}pt`, fontWeight: 700, letterSpacing: '0.04em', color: TEAL, marginBottom: '8pt' }}>
           Upper Room Fellowship &nbsp;·&nbsp; urf.life
         </div>
-        <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.monthFontSize}pt`, fontWeight: 800, textTransform: 'uppercase', color: '#172B2C', letterSpacing: '-0.01em', lineHeight: 0.95, marginBottom: '8pt' }}>
+        <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.monthFontSize}pt`, fontWeight: 900, textTransform: 'uppercase', color: '#002E2B', letterSpacing: '-0.01em', lineHeight: 0.95, marginBottom: '8pt' }}>
           {monthLabel}
         </div>
-        <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.subtitleFontSize}pt`, fontWeight: 600, color: ACCENT, letterSpacing: '0.04em' }}>
+        <div style={{ fontFamily: FLYER_TIGHT_FONT, fontSize: `${s.subtitleFontSize}pt`, fontWeight: 700, color: ACCENT, letterSpacing: '0.04em' }}>
           Events &amp; Announcements
         </div>
       </div>
@@ -350,13 +353,13 @@ function FlyerPagePreview({ announcements, today, bathroomVariant }: {
             <div key={a.id} style={{ display: 'flex', gap: `${s.gap}in`, padding: `${s.itemPadV}in 0`, borderBottom: i < active.length - 1 ? `1pt solid #172B2C` : 'none', alignItems: 'flex-start' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ marginBottom: `${s.titleMarginBottom}pt`, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8pt', flexWrap: 'wrap' }}>
-                  <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.titleFontSize}pt`, fontWeight: 700, color: '#172B2C', letterSpacing: '-0.01em', lineHeight: 1.1 }}>
+                  <div style={{ fontFamily: FLYER_TIGHT_FONT, fontSize: `${s.titleFontSize}pt`, fontWeight: 800, color: '#002E2B', letterSpacing: '-0.01em', lineHeight: 1.1 }}>
                     {a.title}
                   </div>
                   {(formatDateTimeList(a, today) || a.ministry) && (
                     <div style={{ lineHeight: 1.1, display: 'flex', gap: '4pt', alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
                       {formatDateTimeList(a, today) && (
-                        <span style={{ fontFamily: FLYER_FONT, fontSize: `${s.dateFontSize}pt`, fontWeight: 700, color: ACCENT, letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontFamily: FLYER_TIGHT_FONT, fontSize: `${s.dateFontSize}pt`, fontWeight: 700, color: ACCENT, letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
                           {formatDateTimeList(a, today)}
                         </span>
                       )}
