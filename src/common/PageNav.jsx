@@ -1,16 +1,20 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FiHome, FiMenu, FiMail, FiCalendar, FiFileText, FiMic, FiHeadphones, FiCreditCard, FiUsers, FiKey, FiUserPlus, FiBookOpen, FiSearch } from 'react-icons/fi';
+import { FiHome, FiMenu, FiMail, FiCalendar, FiFileText, FiMic, FiHeadphones, FiCreditCard, FiUsers, FiKey, FiUserPlus, FiBookOpen, FiSearch, FiBook } from 'react-icons/fi';
 import SafeIcon from './SafeIcon';
 
 // Everywhere people actually want to go from any page, not just Home -
 // mirrors Home.jsx's own primary/quick-link buttons, minus the ones that
-// only show there when there's actually content behind them (Classes,
-// Events) since this nav has no way to check that without a query on
-// every single page load.
+// only show there when there's actually content behind them (Events)
+// since this nav has no way to check that without a query on every
+// single page load. Classes is the one exception - Home.jsx's "Upcoming
+// Classes" grid button links to /class-registration unconditionally
+// (that page has its own "No Classes Available" empty state), so it's
+// safe to always link to here too.
 const NAV_LINKS = [
   { title: 'The Happenings', icon: FiMail, path: '/announcements' },
   { title: 'Calendar', icon: FiCalendar, path: '/calendar' },
+  { title: 'Upcoming Classes', icon: FiBook, path: '/class-registration' },
   { title: 'Sermon Blog', icon: FiFileText, path: '/sermon-blog' },
   { title: 'Shine Podcast', icon: FiMic, path: '/shine-podcast' },
   { title: 'Sermon Podcast', icon: FiHeadphones, path: '/sermon-podcast' },
