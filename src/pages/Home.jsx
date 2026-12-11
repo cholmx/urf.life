@@ -232,7 +232,7 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
     : `relative overflow-hidden p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block text-center group flex flex-col justify-center items-center w-full hover:shadow-[0_0_20px_rgba(249,171,85,0.5)]${stretch ? ' h-full' : ' min-h-[160px] md:min-h-[200px]'}`;
 
   const featuredClasses = gradient ? "" : "text-white";
-  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] hover:from-[#47665D] hover:to-[#47665D] text-white";
+  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] hover:from-[#487f6c] hover:to-[#487f6c] text-white";
 
   const iconColor = isOrange ? 'text-text-primary' : 'text-white';
   const textColor = isOrange ? 'text-text-primary' : 'text-white';
