@@ -19,11 +19,13 @@ const BATHROOM_NOTE_LINES = [
 const TEAL = '#1C2A2B';
 const ACCENT = '#5B8B75';
 const GOLD = '#F9AB55';
-// Its own constant rather than font.display (currently the same Inter
-// Tight value, but this is printed material representing the public
-// site, independent of whatever the admin UI's own display font happens
-// to be set to).
-const FLYER_FONT = "'Inter Tight', sans-serif";
+// Its own constants rather than font.display/font.body - this is printed
+// material representing the public site, independent of whatever the
+// admin UI's own fonts happen to be set to. FLYER_FONT is the display
+// face (month heading, item titles, the date/time/place line beside each
+// title); FLYER_BODY_FONT is the running body copy underneath.
+const FLYER_FONT = "'Google Sans Flex', sans-serif";
+const FLYER_BODY_FONT = "'Inter', sans-serif";
 
 // Weekly/biweekly/monthly items only ever store their very first session
 // in event_date (see getNextOccurrenceDate's own comment) - using it
@@ -65,21 +67,29 @@ function formatDateList(a: Announcement, today?: string): string {
 // entirely - event_date/event_time is the start, recurrence_end_date/
 // end_time is the end, and allEventDates doesn't even look at
 // recurrence_end_date, so without this it silently dropped the end date.
+// Appended once at the end regardless of which branch below built the
+// date/time portion, so the title's date/time/place line is always
+// "date, time · place" rather than needing the same append written twice.
+function withLocation(dateTimeLabel: string, a: Announcement): string {
+  if (!dateTimeLabel || !a.event_location) return dateTimeLabel;
+  return `${dateTimeLabel} · ${a.event_location}`;
+}
+
 export function formatDateTimeList(a: Announcement, today?: string): string {
   if (a.recurrence_type === 'date_range' && a.event_date && a.recurrence_end_date) {
     const startDate = formatDateNice(a.event_date);
     const endDate = formatDateNice(a.recurrence_end_date);
     const start = a.event_time ? `${startDate}, ${formatTime12h(a.event_time)}` : startDate;
     const end = a.end_time ? `${endDate}, ${formatTime12h(a.end_time)}` : endDate;
-    return `${start} – ${end}`;
+    return withLocation(`${start} – ${end}`, a);
   }
 
   const dateLabel = formatDateList(a, today);
   if (!dateLabel) return '';
-  if (!a.event_time) return dateLabel;
+  if (!a.event_time) return withLocation(dateLabel, a);
   const start = formatTime12h(a.event_time);
   const timeLabel = a.end_time ? `${start}–${formatTime12h(a.end_time)}` : start;
-  return `${dateLabel}, ${timeLabel}`;
+  return withLocation(`${dateLabel}, ${timeLabel}`, a);
 }
 
 export interface ScaleParams {
@@ -260,10 +270,10 @@ function buildFlyerHTML(items: Announcement[], today: string, bathroomVariant: b
           ? `<span style="font-family:${FLYER_FONT};font-size:${s.dateFontSize}pt;font-weight:700;color:${ACCENT};letter-spacing:0.05em;white-space:nowrap;flex-shrink:0;">${dateLabel}</span>`
           : '';
         const ministryTag = ministry
-          ? `<span style="font-family:${font.body};font-size:${Math.max(s.contactFontSize - 0.5, 7)}pt;font-weight:700;color:${TEAL};background:${isWC ? C.cardAlt : '#FFFFFF'};border-radius:999px;padding:1pt 7pt;letter-spacing:0.04em;white-space:nowrap;flex-shrink:0;">${ministry}</span>`
+          ? `<span style="font-family:${FLYER_BODY_FONT};font-size:${Math.max(s.contactFontSize - 0.5, 7)}pt;font-weight:700;color:${TEAL};background:${isWC ? C.cardAlt : '#FFFFFF'};border-radius:999px;padding:1pt 7pt;letter-spacing:0.04em;white-space:nowrap;flex-shrink:0;">${ministry}</span>`
           : '';
         const contactHTML = contactInfo
-          ? `<div style="font-family:${font.body};font-size:${s.contactFontSize}pt;color:#777;margin-top:${s.contactMarginTop}pt;">${contactName ? `${contactName}, ` : ''}${contactInfo}</div>`
+          ? `<div style="font-family:${FLYER_BODY_FONT};font-size:${s.contactFontSize}pt;color:#777;margin-top:${s.contactMarginTop}pt;">${contactName ? `${contactName}, ` : ''}${contactInfo}</div>`
           : '';
         const border = i < active.length - 1 ? `border-bottom:1pt solid #172B2C;` : '';
         return `
@@ -276,7 +286,7 @@ function buildFlyerHTML(items: Announcement[], today: string, bathroomVariant: b
                   ${ministryTag}
                 </div>
               </div>
-              <div style="font-family:${font.body};font-size:${s.bodyFontSize}pt;color:#1C2A2B;line-height:1.4;">${text}</div>
+              <div style="font-family:${FLYER_BODY_FONT};font-size:${s.bodyFontSize}pt;color:#1C2A2B;line-height:1.4;">${text}</div>
               ${contactHTML}
             </div>
           </div>`;
@@ -290,10 +300,10 @@ function buildFlyerHTML(items: Announcement[], today: string, bathroomVariant: b
     </div>` : '';
 
   return `
-    <div style="width:8.5in;min-height:11in;background:#fff;font-family:${font.body};display:flex;flex-direction:column;box-sizing:border-box;padding:0.5in;">
+    <div style="width:8.5in;min-height:11in;background:#fff;font-family:${FLYER_BODY_FONT};display:flex;flex-direction:column;box-sizing:border-box;padding:0.5in;">
       <div style="padding:${s.headerPadV}in 0 ${s.headerPadV * 0.54}in;flex-shrink:0;text-align:center;border-bottom:3pt solid ${GOLD};">
-        <div style="font-family:${font.body};font-size:${s.orgFontSize}pt;font-weight:700;letter-spacing:0.04em;color:${TEAL};margin-bottom:8pt;">Upper Room Fellowship &nbsp;·&nbsp; urf.life</div>
-        <div style="font-family:${FLYER_FONT};font-size:${s.monthFontSize}pt;font-weight:900;color:#172B2C;letter-spacing:-0.01em;line-height:0.95;margin-bottom:8pt;">${monthLabel}</div>
+        <div style="font-family:${FLYER_BODY_FONT};font-size:${s.orgFontSize}pt;font-weight:700;letter-spacing:0.04em;color:${TEAL};margin-bottom:8pt;">Upper Room Fellowship &nbsp;·&nbsp; urf.life</div>
+        <div style="font-family:${FLYER_FONT};font-size:${s.monthFontSize}pt;font-weight:800;text-transform:uppercase;color:#172B2C;letter-spacing:-0.01em;line-height:0.95;margin-bottom:8pt;">${monthLabel}</div>
         <div style="font-family:${FLYER_FONT};font-size:${s.subtitleFontSize}pt;font-weight:600;color:${ACCENT};letter-spacing:0.04em;">Events &amp; Announcements</div>
       </div>
       <div style="flex:1;padding:${s.bodyPadV}in ${s.bodyPadH}in ${s.bodyPadV * 0.67}in;background:#fff;display:flex;flex-direction:column;">
@@ -313,13 +323,13 @@ function FlyerPagePreview({ announcements, today, bathroomVariant }: {
   const s = pickFlyerScale(active, bathroomVariant);
 
   return (
-    <div style={{ width: '8.5in', minHeight: '11in', background: '#ffffff', fontFamily: font.body, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: '0.5in' }}>
+    <div style={{ width: '8.5in', minHeight: '11in', background: '#ffffff', fontFamily: FLYER_BODY_FONT, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', padding: '0.5in' }}>
 
       <div style={{ padding: `${s.headerPadV}in 0 ${s.headerPadV * 0.54}in`, flexShrink: 0, textAlign: 'center', borderBottom: `3pt solid ${GOLD}` }}>
-        <div style={{ fontFamily: font.body, fontSize: `${s.orgFontSize}pt`, fontWeight: 700, letterSpacing: '0.04em', color: TEAL, marginBottom: '8pt' }}>
+        <div style={{ fontFamily: FLYER_BODY_FONT, fontSize: `${s.orgFontSize}pt`, fontWeight: 700, letterSpacing: '0.04em', color: TEAL, marginBottom: '8pt' }}>
           Upper Room Fellowship &nbsp;·&nbsp; urf.life
         </div>
-        <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.monthFontSize}pt`, fontWeight: 900, color: '#172B2C', letterSpacing: '-0.01em', lineHeight: 0.95, marginBottom: '8pt' }}>
+        <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.monthFontSize}pt`, fontWeight: 800, textTransform: 'uppercase', color: '#172B2C', letterSpacing: '-0.01em', lineHeight: 0.95, marginBottom: '8pt' }}>
           {monthLabel}
         </div>
         <div style={{ fontFamily: FLYER_FONT, fontSize: `${s.subtitleFontSize}pt`, fontWeight: 600, color: ACCENT, letterSpacing: '0.04em' }}>
@@ -352,7 +362,7 @@ function FlyerPagePreview({ announcements, today, bathroomVariant }: {
                       )}
                       {a.ministry && (
                         <span style={{
-                          fontFamily: font.body,
+                          fontFamily: FLYER_BODY_FONT,
                           fontSize: `${Math.max(s.contactFontSize - 0.5, 7)}pt`,
                           fontWeight: 700,
                           color: TEAL,
@@ -368,9 +378,9 @@ function FlyerPagePreview({ announcements, today, bathroomVariant }: {
                     </div>
                   )}
                 </div>
-                <div style={{ fontFamily: font.body, fontSize: `${s.bodyFontSize}pt`, color: '#1C2A2B', lineHeight: 1.4 }}>{text}</div>
+                <div style={{ fontFamily: FLYER_BODY_FONT, fontSize: `${s.bodyFontSize}pt`, color: '#1C2A2B', lineHeight: 1.4 }}>{text}</div>
                 {a.contact_info && (
-                  <div style={{ fontFamily: font.body, fontSize: `${s.contactFontSize}pt`, color: '#777', marginTop: `${s.contactMarginTop}pt` }}>
+                  <div style={{ fontFamily: FLYER_BODY_FONT, fontSize: `${s.contactFontSize}pt`, color: '#777', marginTop: `${s.contactMarginTop}pt` }}>
                     {a.contact_name ? `${a.contact_name}, ` : ''}{a.contact_info}
                   </div>
                 )}
@@ -382,9 +392,9 @@ function FlyerPagePreview({ announcements, today, bathroomVariant }: {
 
       {bathroomVariant && (
         <div style={{ borderTop: `2pt solid #172B2C`, padding: `0.3in ${s.bodyPadH}in 0.45in`, flexShrink: 0, textAlign: 'center' }}>
-          <div style={{ fontFamily: font.body, fontSize: `${s.bodyFontSize + 1}pt`, color: '#444', lineHeight: 1.5 }}>{BATHROOM_NOTE_LINES[0]}</div>
-          <div style={{ fontFamily: font.body, fontSize: `${s.bodyFontSize + 1}pt`, color: '#444', lineHeight: 1.5 }}>{BATHROOM_NOTE_LINES[1]}</div>
-          <div style={{ fontFamily: font.body, fontSize: `${s.bodyFontSize + 1.5}pt`, fontWeight: 700, color: TEAL, lineHeight: 1.5 }}>{BATHROOM_NOTE_LINES[2]}</div>
+          <div style={{ fontFamily: FLYER_BODY_FONT, fontSize: `${s.bodyFontSize + 1}pt`, color: '#444', lineHeight: 1.5 }}>{BATHROOM_NOTE_LINES[0]}</div>
+          <div style={{ fontFamily: FLYER_BODY_FONT, fontSize: `${s.bodyFontSize + 1}pt`, color: '#444', lineHeight: 1.5 }}>{BATHROOM_NOTE_LINES[1]}</div>
+          <div style={{ fontFamily: FLYER_BODY_FONT, fontSize: `${s.bodyFontSize + 1.5}pt`, fontWeight: 700, color: TEAL, lineHeight: 1.5 }}>{BATHROOM_NOTE_LINES[2]}</div>
         </div>
       )}
 
@@ -427,7 +437,7 @@ export function MonthlyTab({ announcements, today }: MonthlyTabProps) {
   <title>Monthly Flyer - ${monthLabel}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Inter+Tight:wght@100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Inter+Tight:wght@100..900&family=Google+Sans+Flex:wght@100..900&display=swap" rel="stylesheet">
   <style>
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #fff; }

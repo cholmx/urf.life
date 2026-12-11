@@ -141,6 +141,21 @@ describe('formatDateTimeList', () => {
     expect(label).toContain('Oct 9');
     expect(label).toContain('Oct 10');
   });
+
+  it('appends the event location after the date/time when one is set', () => {
+    const a = makeAnnouncement({
+      recurrence_type: 'one_time',
+      event_date: '2026-11-07',
+      event_time: '18:00',
+      event_location: 'Main Auditorium',
+    });
+    expect(formatDateTimeList(a, '2026-11-01')).toBe('Nov 7, 6:00 PM · Main Auditorium');
+  });
+
+  it('omits the location separator when event_location is empty', () => {
+    const a = makeAnnouncement({ recurrence_type: 'one_time', event_date: '2026-11-07', event_location: '' });
+    expect(formatDateTimeList(a, '2026-11-01')).not.toContain('·');
+  });
 });
 
 describe('pickFlyerScale', () => {
