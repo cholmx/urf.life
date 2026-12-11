@@ -92,12 +92,7 @@ const Home=()=> {
     {title: 'Give',description: 'Support our ministry',icon: FiCreditCard,path: 'https://onrealm.org/urfellowship/-/form/give/now',isInternal: false},
     {title: 'Table Group Sign-Up',description: 'Join a small group',icon: FiUsers,path: '/table-group-signup',isInternal: true},
     {title: 'Facility Rental',description: 'Request to use our space',icon: FiKey,path: '/rental',isInternal: true},
-    {title: 'Join Realm',description: 'Our online community',icon: FiUserPlus,path: '/join-realm',isInternal: true},
-    // Same "still has at least one active one" gate EventRegistration's own
-    // fetch applies - hasEvents already reflects that, so this button and
-    // the page it links to never disagree about whether there's anything
-    // to show.
-    ...(hasEvents ? [{title: 'Upcoming Events',description: 'Events happening soon',icon: FiCalendar,path: '/event-registration',isInternal: true}] : [])
+    {title: 'Join Realm',description: 'Our online community',icon: FiUserPlus,path: '/join-realm',isInternal: true}
   ];
 
   const quickLinks=[
