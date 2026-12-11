@@ -78,7 +78,7 @@ const Announcements=()=> {
           >
             <SafeIcon icon={FiMail} className="h-8 w-8 text-primary" />
             <Link to="/" className="hover:text-primary transition-colors">
-              <h1 className="text-3xl md:text-4xl"> The Happenings </h1>
+              <h1 className="text-3xl md:text-4xl font-extrabold"> The Happenings </h1>
             </Link>
           </motion.div>
           <motion.p

@@ -85,7 +85,7 @@ const EventRegistration=()=> {
           >
             <SafeIcon icon={FiCalendar} className="h-8 w-8 text-primary" />
             <Link to="/" className="hover:text-primary transition-colors">
-              <h1 className="text-3xl md:text-4xl">
+              <h1 className="text-3xl md:text-4xl font-extrabold">
                 Events
               </h1>
             </Link>
@@ -123,7 +123,7 @@ const EventRegistration=()=> {
                 transition={{duration: 0.25,delay: index * 0.05}}
                 className="card-clay rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
               >
-                <h3 className="text-xl font-extrabold font-gsans text-text-primary mb-2">
+                <h3 className="text-xl font-extrabold text-text-primary mb-2">
                   {event.title}
                 </h3>
                 {event.displayDate && (

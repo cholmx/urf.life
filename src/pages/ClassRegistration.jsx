@@ -72,7 +72,7 @@ const ClassRegistration=()=> {
           >
             <SafeIcon icon={FiBookOpen} className="h-8 w-8 text-primary" />
             <Link to="/" className="hover:text-primary transition-colors">
-              <h1 className="text-3xl md:text-4xl">
+              <h1 className="text-3xl md:text-4xl font-extrabold">
                 Classes
               </h1>
             </Link>
@@ -110,7 +110,7 @@ const ClassRegistration=()=> {
                 transition={{duration: 0.25,delay: index * 0.05}}
                 className="card-clay rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
               >
-                <h3 className="text-xl font-semibold text-text-primary mb-2">
+                <h3 className="text-xl font-extrabold text-text-primary mb-2">
                   {classItem.title}
                 </h3>
                 {classItem.event_date && (
