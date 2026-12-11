@@ -232,7 +232,11 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
     : `relative overflow-hidden p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block text-center group flex flex-col justify-center items-center w-full${stretch ? ' h-full' : ' min-h-[160px] md:min-h-[200px]'}`;
 
   const featuredClasses = gradient ? "" : "text-white";
-  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] hover:from-[#65927D] hover:to-[#5B8B75] text-white";
+  // The hover highlight lives on just the icon's own background box below
+  // (group-hover:bg-[#5f8e78]) - this used to also fade the whole card to
+  // a lighter green on hover, which buried that icon highlight in a
+  // same-family green background instead of making it stand out.
+  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] text-white";
 
   const iconColor = (isYellow || isOrange) ? 'text-text-primary' : 'text-white';
   const textColor = (isYellow || isOrange) ? 'text-text-primary' : 'text-white';
@@ -259,7 +263,7 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
         </div>
       ) : (
         <div className="relative z-10 flex flex-col items-center">
-          <div className="p-2.5 rounded-xl bg-[#264647] mb-2.5 md:mb-3 transition-all duration-300 group-hover:scale-110">
+          <div className="p-2.5 rounded-xl bg-[#264647] mb-2.5 md:mb-3 transition-all duration-300 group-hover:scale-110 group-hover:bg-[#5f8e78]">
             <SafeIcon icon={icon} className="h-5 w-5 md:h-6 md:w-6 text-white" />
           </div>
           <h3 className="text-sm md:text-base font-bold font-gsans leading-tight text-white">{title}</h3>
