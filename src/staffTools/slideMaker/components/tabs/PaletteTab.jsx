@@ -84,7 +84,7 @@ function TextColorRow({textColor, onChange, onDelete}) {
   );
 }
 
-function AddTextColorForm({onAdd}) {
+function AddTextColorForm({onAdd, placeholder = 'Text color name'}) {
   const [name, setName] = useState('');
   const [hex, setHex] = useState('#FFFFFF');
 
@@ -98,7 +98,7 @@ function AddTextColorForm({onAdd}) {
   return (
     <div style={{display: "flex", gap: 4, alignItems: "center"}}>
       <ColorPicker value={hex} onChange={setHex} />
-      <input type="text" value={name} placeholder="Text color name" onChange={e => setName(e.target.value)}
+      <input type="text" value={name} placeholder={placeholder} onChange={e => setName(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') submit(); }}
         style={{flex: 1, minWidth: 0, padding: "4px 6px", border: `1px solid ${C.border}`, borderRadius: 5, fontFamily: ui.body, fontSize: 11}} />
       <button onClick={submit} style={{
@@ -111,6 +111,7 @@ function AddTextColorForm({onAdd}) {
 
 function BackgroundCard({bg, onUpdate, onDelete}) {
   const protectedRow = !!bg.role;
+  const accentColors = bg.accentColors || [];
 
   const handleRemoveTextColor = (idx) => {
     const next = bg.textColors.filter((_, i) => i !== idx);
@@ -123,6 +124,17 @@ function BackgroundCard({bg, onUpdate, onDelete}) {
   const handleAddTextColor = (tc) => {
     onUpdate(bg.id, {textColors: [...bg.textColors, tc]});
   };
+  const handleRemoveAccentColor = (idx) => {
+    const next = accentColors.filter((_, i) => i !== idx);
+    onUpdate(bg.id, {accentColors: next});
+  };
+  const handleEditAccentColor = (idx, nextAc) => {
+    const next = accentColors.map((ac, i) => (i === idx ? nextAc : ac));
+    onUpdate(bg.id, {accentColors: next});
+  };
+  const handleAddAccentColor = (ac) => {
+    onUpdate(bg.id, {accentColors: [...accentColors, ac]});
+  };
   const handleToggleRotation = () => {
     onUpdate(bg.id, {inAutoRotation: !bg.inAutoRotation});
   };
@@ -134,6 +146,9 @@ function BackgroundCard({bg, onUpdate, onDelete}) {
       <div style={{background: bg.hex, padding: "14px 14px 10px", display: "flex", flexWrap: "wrap", gap: 6}}>
         {bg.textColors.map((tc, i) => (
           <TextColorChip key={`${tc.name}-${i}`} bg={bg.hex} textColor={tc} onDelete={() => handleRemoveTextColor(i)} />
+        ))}
+        {accentColors.map((ac, i) => (
+          <TextColorChip key={`accent-${ac.name}-${i}`} bg={bg.hex} textColor={ac} onDelete={() => handleRemoveAccentColor(i)} />
         ))}
       </div>
       <div style={{padding: "8px 10px", background: C.cardAlt, display: "flex", flexDirection: "column", gap: 8}}>
@@ -165,18 +180,34 @@ function BackgroundCard({bg, onUpdate, onDelete}) {
           In automatic rotation
         </label>
 
+        <div style={{fontFamily: ui.display, fontSize: 9, fontWeight: 700, color: C.textTer, textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 2}}>
+          Text Colors
+        </div>
         {bg.textColors.map((tc, i) => (
           <TextColorRow key={`${tc.name}-${i}`} textColor={tc}
             onChange={next => handleEditTextColor(i, next)}
             onDelete={() => handleRemoveTextColor(i)} />
         ))}
-        <AddTextColorForm onAdd={handleAddTextColor} />
+        <AddTextColorForm onAdd={handleAddTextColor} placeholder="Text color name" />
+
+        <div style={{fontFamily: ui.display, fontSize: 9, fontWeight: 700, color: C.textTer, textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4}}>
+          Accent Colors
+        </div>
+        <div style={{fontFamily: ui.body, fontSize: 10, color: C.textTer, marginTop: -4}}>
+          Used for bars, panels, and stripes on the color-block layouts (Bento, Mega, Ribbon, etc.) - not for readability, so pick whatever pops against this background.
+        </div>
+        {accentColors.map((ac, i) => (
+          <TextColorRow key={`accent-${ac.name}-${i}`} textColor={ac}
+            onChange={next => handleEditAccentColor(i, next)}
+            onDelete={() => handleRemoveAccentColor(i)} />
+        ))}
+        <AddTextColorForm onAdd={handleAddAccentColor} placeholder="Accent color name" />
       </div>
     </div>
   );
 }
 
-const EMPTY_FORM = {name: '', hex: '#172B2C', inAutoRotation: true, textColors: []};
+const EMPTY_FORM = {name: '', hex: '#172B2C', inAutoRotation: true, textColors: [], accentColors: []};
 
 export default function PaletteTab({backgroundColors, setBackgroundColors}) {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -249,6 +280,9 @@ export default function PaletteTab({backgroundColors, setBackgroundColors}) {
   const handleAddFormTextColor = (tc) => setForm(f => ({...f, textColors: [...f.textColors, tc]}));
   const handleRemoveFormTextColor = (idx) => setForm(f => ({...f, textColors: f.textColors.filter((_, i) => i !== idx)}));
   const handleEditFormTextColor = (idx, next) => setForm(f => ({...f, textColors: f.textColors.map((tc, i) => (i === idx ? next : tc))}));
+  const handleAddFormAccentColor = (ac) => setForm(f => ({...f, accentColors: [...f.accentColors, ac]}));
+  const handleRemoveFormAccentColor = (idx) => setForm(f => ({...f, accentColors: f.accentColors.filter((_, i) => i !== idx)}));
+  const handleEditFormAccentColor = (idx, next) => setForm(f => ({...f, accentColors: f.accentColors.map((ac, i) => (i === idx ? next : ac))}));
 
   const handleAdd = async () => {
     if (!form.name.trim()) {
@@ -278,7 +312,7 @@ export default function PaletteTab({backgroundColors, setBackgroundColors}) {
         Background Palette
       </div>
       <div style={{fontFamily: ui.body, fontSize: 11, color: C.textTer, marginBottom: 10, lineHeight: 1.4}}>
-        The solid backgrounds in the Colors tab and the automatic generator's rotation, plus which text colors read on each one.
+        The solid backgrounds in the Colors tab and the automatic generator's rotation, plus which text and accent colors go with each one.
       </div>
 
       {!alreadyImported && !importing && (
@@ -314,11 +348,14 @@ export default function PaletteTab({backgroundColors, setBackgroundColors}) {
         </div>
 
         <div style={{background: form.hex, borderRadius: 6, padding: "10px 10px 6px", marginBottom: 10, display: "flex", flexWrap: "wrap", gap: 6, minHeight: 20}}>
-          {form.textColors.length === 0 && (
-            <span style={{fontFamily: ui.body, fontSize: 10, color: "rgba(255,255,255,0.6)"}}>No text colors yet</span>
+          {form.textColors.length === 0 && form.accentColors.length === 0 && (
+            <span style={{fontFamily: ui.body, fontSize: 10, color: "rgba(255,255,255,0.6)"}}>No text or accent colors yet</span>
           )}
           {form.textColors.map((tc, i) => (
             <TextColorChip key={`${tc.name}-${i}`} bg={form.hex} textColor={tc} onDelete={() => handleRemoveFormTextColor(i)} />
+          ))}
+          {form.accentColors.map((ac, i) => (
+            <TextColorChip key={`accent-${ac.name}-${i}`} bg={form.hex} textColor={ac} onDelete={() => handleRemoveFormAccentColor(i)} />
           ))}
         </div>
 
@@ -330,12 +367,25 @@ export default function PaletteTab({backgroundColors, setBackgroundColors}) {
               style={{flex: 1, padding: "6px 8px", border: `1px solid ${C.border}`, borderRadius: 6, fontFamily: ui.body, fontSize: 12}} />
           </div>
 
+          <div style={{fontFamily: ui.display, fontSize: 9, fontWeight: 700, color: C.textTer, textTransform: "uppercase", letterSpacing: "0.05em"}}>
+            Text Colors
+          </div>
           {form.textColors.map((tc, i) => (
             <TextColorRow key={`${tc.name}-${i}`} textColor={tc}
               onChange={next => handleEditFormTextColor(i, next)}
               onDelete={() => handleRemoveFormTextColor(i)} />
           ))}
-          <AddTextColorForm onAdd={handleAddFormTextColor} />
+          <AddTextColorForm onAdd={handleAddFormTextColor} placeholder="Text color name" />
+
+          <div style={{fontFamily: ui.display, fontSize: 9, fontWeight: 700, color: C.textTer, textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 2}}>
+            Accent Colors
+          </div>
+          {form.accentColors.map((ac, i) => (
+            <TextColorRow key={`accent-${ac.name}-${i}`} textColor={ac}
+              onChange={next => handleEditFormAccentColor(i, next)}
+              onDelete={() => handleRemoveFormAccentColor(i)} />
+          ))}
+          <AddTextColorForm onAdd={handleAddFormAccentColor} placeholder="Accent color name" />
 
           <label style={{display: "flex", alignItems: "center", gap: 6, fontFamily: ui.body, fontSize: 11, color: C.text, cursor: "pointer"}}>
             <input type="checkbox" checked={form.inAutoRotation} onChange={e => setForm(f => ({...f, inAutoRotation: e.target.checked}))} />

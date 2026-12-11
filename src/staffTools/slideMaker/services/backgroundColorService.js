@@ -6,6 +6,7 @@ function rowToBackground(row) {
     name: row.name,
     hex: row.hex,
     textColors: (row.text_colors || []).map(tc => ({name: tc.name, hex: tc.hex})),
+    accentColors: (row.accent_colors || []).map(ac => ({name: ac.name, hex: ac.hex})),
     inAutoRotation: row.in_auto_rotation,
     role: row.role,
   };
@@ -25,12 +26,13 @@ export async function getBackgroundColors() {
 // two structural dark/light buckets - the Palette tab's own "Add a
 // Background" form never sets it, so anything staff add themselves is
 // always purely decorative (deletable, no bucket duties).
-export async function addBackgroundColor({name, hex, textColors, inAutoRotation, role}) {
+export async function addBackgroundColor({name, hex, textColors, accentColors, inAutoRotation, role}) {
   const { data, error } = await supabase
     .from('staff_slide_background_colors_portal123')
     .insert({
       name, hex,
       text_colors: textColors,
+      accent_colors: accentColors || [],
       in_auto_rotation: inAutoRotation,
       ...(role ? {role} : {}),
     })
@@ -46,6 +48,7 @@ export async function updateBackgroundColor(id, patch) {
   if (patch.name !== undefined) dbPatch.name = patch.name;
   if (patch.hex !== undefined) dbPatch.hex = patch.hex;
   if (patch.textColors !== undefined) dbPatch.text_colors = patch.textColors;
+  if (patch.accentColors !== undefined) dbPatch.accent_colors = patch.accentColors;
   if (patch.inAutoRotation !== undefined) dbPatch.in_auto_rotation = patch.inAutoRotation;
 
   const { data, error } = await supabase

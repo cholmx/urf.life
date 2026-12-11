@@ -31,8 +31,8 @@ const DEFAULT_DATA = {
 // (or the vanishingly unlikely case neither role survived) - they're
 // what "dark"/"light" meant before the Palette tab existed, not a bucket
 // identity of their own.
-const FALLBACK_DARK_BUCKET = {hex: "#1C2A2B", textColors: [{name: "White", hex: "#FFFFFF"}]};
-const FALLBACK_LIGHT_BUCKET = {hex: "#FFFFFF", textColors: [{name: "Black", hex: "#000000"}]};
+const FALLBACK_DARK_BUCKET = {hex: "#1C2A2B", textColors: [{name: "White", hex: "#FFFFFF"}], accentColors: []};
+const FALLBACK_LIGHT_BUCKET = {hex: "#FFFFFF", textColors: [{name: "Black", hex: "#000000"}], accentColors: []};
 
 function findBucket(backgroundColors, role, fallback) {
   return (backgroundColors || []).find(b => b.role === role) || fallback;
@@ -63,6 +63,10 @@ function hexBrightness(hex) {
 const DEFAULT_BRAND = {
   bgColor: FALLBACK_DARK_BUCKET.hex,
   textColor: FALLBACK_DARK_BUCKET.textColors[0].hex,
+  // null (never a real hex) on purpose - this has no real background to
+  // pick an accent FOR, so every color-block layout's own hash-based
+  // fallback (pickAccentColor in templateRenderers.js) takes over.
+  accentColor: null,
   hFont: HEADLINE_FONT,
   bFont: BODY_FONT,
   hWeight: HEADLINE_WEIGHT,
@@ -209,6 +213,18 @@ function pickContrastingTextColor(options, bgBrightness) {
   return pool[Math.floor(Math.random() * pool.length)].hex;
 }
 
+// Unlike pickContrastingTextColor, an accent color isn't picked for
+// contrast/readability - it's a deliberate design choice (a bar, panel,
+// or stripe color on the 12 color-block layouts - see templateRenderers.js),
+// so any of a background's own staff-picked accentColors is fair game.
+// Returns null when the background has none set yet, which tells the
+// renderer to fall back to its own hash-based pick (pickAccentColor in
+// templateRenderers.js) instead.
+function pickAccentColorFromList(list) {
+  if (!list || list.length === 0) return null;
+  return list[Math.floor(Math.random() * list.length)].hex;
+}
+
 // Buckets the texture's average brightness into the dark/light background
 // it reads best against, picks an overlay (dark bucket: one of the five
 // options above; light bucket: whatever's currently in the Palette tab's
@@ -234,7 +250,7 @@ function autoBrandForBrightness(brightness, avoidOverlayColors = [], darkBucket,
     const effectiveBg = blendedBrightness(overlay.color, overlay.ov, brightness);
     const candidates = overlay.textColor ? [{hex: overlay.textColor}] : bucket.textColors;
     const textColor = pickContrastingTextColor(candidates, effectiveBg);
-    return {bgColor: bucket.hex, textColor, overlayColor: overlay.color, ov: overlay.ov};
+    return {bgColor: bucket.hex, textColor, overlayColor: overlay.color, ov: overlay.ov, accentColor: pickAccentColorFromList(bucket.accentColors)};
   }
   // Light bucket wash draws from whatever's currently in the Palette
   // tab's auto-rotation pool (the same backgrounds solid slides pick
@@ -248,10 +264,10 @@ function autoBrandForBrightness(brightness, avoidOverlayColors = [], darkBucket,
     const choice = pool[Math.floor(Math.random() * pool.length)];
     const effectiveBg = blendedBrightness(choice.hex, LIGHT_WASH_OV, brightness);
     const textColor = pickContrastingTextColor(choice.textColors, effectiveBg);
-    return {bgColor: bucket.hex, textColor, overlayColor: choice.hex, ov: LIGHT_WASH_OV};
+    return {bgColor: bucket.hex, textColor, overlayColor: choice.hex, ov: LIGHT_WASH_OV, accentColor: pickAccentColorFromList(choice.accentColors)};
   }
   const effectiveBg = blendedBrightness(bucket.hex, LIGHT_WASH_OV, brightness);
-  return {bgColor: bucket.hex, textColor: pickContrastingTextColor(bucket.textColors, effectiveBg), overlayColor: bucket.hex, ov: LIGHT_WASH_OV};
+  return {bgColor: bucket.hex, textColor: pickContrastingTextColor(bucket.textColors, effectiveBg), overlayColor: bucket.hex, ov: LIGHT_WASH_OV, accentColor: pickAccentColorFromList(bucket.accentColors)};
 }
 
 // Resolves one staff-managed pairing (see getFontPairings in
@@ -272,7 +288,7 @@ function fontFieldsFromPairing(pairing) {
 //
 // Deliberately never takes a "forced pairing" argument - a slide-
 // specific font/size override (see updateQueueItemFont/
-// updateQueueItemSize and resolveSlideBrandOverride below) is applied only at
+// updateQueueItemSize and resolveSlideRenderOverride below) is applied only at
 // render time, on top of whatever this function actually picked, and is
 // never fed back into this pick itself. Letting an override influence
 // the pick here once corrupted the very thing "reset" needs to revert
@@ -373,7 +389,7 @@ async function computeAutoSlide(entry, avoidOverlayColors = [], marks = [], font
     const bg = entry.solid;
     const textColor = pickContrastingTextColor(bg.textColors, hexBrightness(bg.hex));
     const mark = await pickMarkOverlay(hexBrightness(bg.hex) >= 0.5, marks);
-    return {img: null, bgColor: bg.hex, textColor, overlayColor: null, ov: 0, blur: 0, tmpl, ...mark, ...font};
+    return {img: null, bgColor: bg.hex, textColor, overlayColor: null, ov: 0, blur: 0, tmpl, ...mark, ...font, accentColor: pickAccentColorFromList(bg.accentColors)};
   }
   const img = entry.img || await loadImage(entry.src);
   const brightness = averageBrightness(img);
@@ -387,6 +403,7 @@ async function computeAutoSlide(entry, avoidOverlayColors = [], marks = [], font
     textColor: auto.textColor,
     overlayColor: auto.overlayColor,
     ov: auto.ov,
+    accentColor: auto.accentColor,
     tmpl,
     ...mark,
     ...font,
@@ -428,7 +445,7 @@ const QUEUE_PREVIEW_RATIO = ASPECT_RATIOS.find(r => r.id === "16:10") || ASPECT_
 // never touches the announcement record itself.
 function renderQueueThumbnail(a, auto, textOverride) {
   const data = {...DEFAULT_DATA, ...buildAutoSlideData(a), ...(textOverride || {})};
-  const brand = {...DEFAULT_BRAND, bgColor: auto.bgColor, textColor: auto.textColor, hFont: auto.hFont, hWeight: auto.hWeight, hItalic: auto.hItalic, hUppercase: auto.hUppercase, hSizeScale: auto.hSizeScale, bFont: auto.bFont, bWeight: auto.bWeight, bItalic: auto.bItalic, bSizeScale: auto.bSizeScale, markImg: auto.markImg, markOpacity: auto.markOpacity, markFrame: auto.markFrame};
+  const brand = {...DEFAULT_BRAND, bgColor: auto.bgColor, textColor: auto.textColor, accentColor: auto.accentColor, hFont: auto.hFont, hWeight: auto.hWeight, hItalic: auto.hItalic, hUppercase: auto.hUppercase, hSizeScale: auto.hSizeScale, bFont: auto.bFont, bWeight: auto.bWeight, bItalic: auto.bItalic, bSizeScale: auto.bSizeScale, markImg: auto.markImg, markOpacity: auto.markOpacity, markFrame: auto.markFrame};
   const canvas = document.createElement('canvas');
   render(canvas, auto.tmpl, data, brand, auto.img, auto.overlayColor, auto.ov, auto.blur, QUEUE_PREVIEW_RATIO.w, QUEUE_PREVIEW_RATIO.h, 0);
   // A solid entry has no overlay color (auto.overlayColor is null) - its
@@ -437,18 +454,29 @@ function renderQueueThumbnail(a, auto, textOverride) {
   return {dataUrl: sharpenCanvas(canvas).toDataURL("image/png"), overlayColor: auto.overlayColor || auto.bgColor};
 }
 
-// Resolves the merged font-field override a slide should render with,
-// from a staff-picked font pairing id (updateQueueItemFont) and/or a
-// staff-picked size ({hSizeScale, bSizeScale} - updateQueueItemSize),
-// or null if neither is set right now. Pure and stateless - every
-// caller re-derives it fresh from current fontPairings/fontOverrides/
-// sizeOverrides rather than it ever being stored anywhere itself, which
-// is what keeps the cached automatic pick (queuePreviewAutoRef) safe to
-// treat as the real default (see generateQueueThumbnailFromEntry).
-function resolveSlideBrandOverride(fontPairings, fontPairingId, sizeOverride) {
+// Resolves the merged render-time override a slide should use, from every
+// staff-picked per-slide control: a font pairing id (updateQueueItemFont),
+// a {hSizeScale, bSizeScale} (updateQueueItemSize), a mark/frame opacity
+// 0-1 (updateQueueItemMark), and/or an {overlayColor, ov} (updateQueueItemOverlay) -
+// or null if nothing's set right now. Pure and stateless - every caller
+// re-derives it fresh from current fontPairings/fontOverrides/sizeOverrides/
+// markOverrides/overlayOverrides rather than it ever being stored anywhere
+// itself, which is what keeps the cached automatic pick (queuePreviewAutoRef)
+// safe to treat as the real default (see generateQueueThumbnailFromEntry).
+//
+// auto (the slide's current resolved look, cached or freshly computed) is
+// needed only to know whether a mark-opacity override should land on
+// markOpacity (an image mark) or markFrame.opacity (a frame mark) - the
+// two mark kinds pickMarkOverlay in SlideMaker.jsx ever produces, never
+// both at once, so markOpacityOverride applies to whichever is active.
+function resolveSlideRenderOverride(fontPairings, fontPairingId, sizeOverride, auto, markOpacityOverride, overlayOverride) {
   const pairing = fontPairingId ? (fontPairings || []).find(p => p.id === fontPairingId) : null;
-  if (!pairing && !sizeOverride) return null;
-  return {...(pairing ? fontFieldsFromPairing(pairing) : {}), ...(sizeOverride || {})};
+  const markPatch = markOpacityOverride == null ? {} : {
+    markOpacity: markOpacityOverride,
+    ...(auto?.markFrame ? {markFrame: {...auto.markFrame, opacity: markOpacityOverride}} : {}),
+  };
+  if (!pairing && !sizeOverride && markOpacityOverride == null && !overlayOverride) return null;
+  return {...(pairing ? fontFieldsFromPairing(pairing) : {}), ...(sizeOverride || {}), ...markPatch, ...(overlayOverride || {})};
 }
 
 // Renders a finished, ready-to-download slide for a queue item entirely
@@ -460,19 +488,23 @@ function resolveSlideBrandOverride(fontPairings, fontPairingId, sizeOverride) {
 // renderQueueThumbnail above) and feed its overlay color forward as the
 // next item's avoidOverlayColors.
 //
-// slideBrandOverride (see resolveSlideBrandOverride above), when given,
-// is applied only to this one render - never merged into the `auto`
-// this returns, which callers cache (queuePreviewAutoRef) and reuse for
-// every later redraw of this slide. Baking a staff override into that
-// cached value once made it indistinguishable from a genuine automatic
-// pick the moment a later redraw reused it, which broke "reset" -
-// keeping `auto` always the untouched automatic pick, and re-applying
-// the override fresh on every redraw instead, keeps a real default
-// around to revert to no matter how many redraws happen while an
-// override is active.
-async function generateQueueThumbnailFromEntry(a, entry, avoidOverlayColors = [], marks = [], fontPairings = [], backgroundColors = [], textOverride = null, slideBrandOverride = null) {
+// fontPairingId/sizeOverride/markOpacityOverride/overlayOverride (see
+// resolveSlideRenderOverride above) are applied only to this one render -
+// never merged into the `auto` this returns, which callers cache
+// (queuePreviewAutoRef) and reuse for every later redraw of this slide.
+// Baking a staff override into that cached value once made it
+// indistinguishable from a genuine automatic pick the moment a later
+// redraw reused it, which broke "reset" - keeping `auto` always the
+// untouched automatic pick, and re-applying the override fresh on every
+// redraw instead, keeps a real default around to revert to no matter how
+// many redraws happen while an override is active. The override is
+// resolved here (after computeAutoSlide, not before it) specifically so
+// a mark-opacity override can see this render's own freshly-picked
+// auto.markFrame - see resolveSlideRenderOverride's own comment.
+async function generateQueueThumbnailFromEntry(a, entry, avoidOverlayColors = [], marks = [], fontPairings = [], backgroundColors = [], textOverride = null, fontPairingId = null, sizeOverride = null, markOpacityOverride = null, overlayOverride = null) {
   const auto = await computeAutoSlide(entry, avoidOverlayColors, marks, fontPairings, backgroundColors);
-  const renderAuto = slideBrandOverride ? {...auto, ...slideBrandOverride} : auto;
+  const slideRenderOverride = resolveSlideRenderOverride(fontPairings, fontPairingId, sizeOverride, auto, markOpacityOverride, overlayOverride);
+  const renderAuto = slideRenderOverride ? {...auto, ...slideRenderOverride} : auto;
   return {...renderQueueThumbnail(a, renderAuto, textOverride), auto};
 }
 
@@ -532,6 +564,20 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
   // top of whatever pairing is in effect for that slide (the auto pick,
   // or a fontOverrides entry), same ephemeral shape as the two above.
   const [sizeOverrides, setSizeOverrides] = useState({});
+  // Staff-picked mark/frame opacity (0-1) for a specific queue item (the
+  // per-slide Mark Opacity slider in QueueTab.jsx) - same ephemeral shape
+  // as the three above. Applies to whichever of markOpacity/markFrame.opacity
+  // is actually active for this slide's own automatic mark pick (see
+  // resolveSlideRenderOverride).
+  const [markOverrides, setMarkOverrides] = useState({});
+  // Staff-picked {overlayColor, ov} for a specific queue item (the
+  // per-slide Photo Overlay color+strength controls in QueueTab.jsx) -
+  // same ephemeral shape as the three above. Only visible for a photo-
+  // backed slide (a solid-color slide never draws its overlayColor at
+  // all - see render() in renderEngine.js), though nothing stops it being
+  // set and then surviving a reshuffle onto a solid background, where
+  // it's simply inert until the slide lands on a photo again.
+  const [overlayOverrides, setOverlayOverrides] = useState({});
   const fontsReady = useGoogleFonts(fontPairings);
 
   // Loaded once here (not inside PhotosTab) so a staff-flagged texture is
@@ -686,8 +732,7 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
           const avoid = prevId && queuePreviewOverlayRef.current[prevId] ? [queuePreviewOverlayRef.current[prevId]] : [];
           const avoidEntry = prevId ? queuePreviewEntryRef.current[prevId] : null;
           const entry = pickTextureForId(pool, a.id, avoidEntry);
-          const brandOverride = resolveSlideBrandOverride(fontPairings, fontOverrides[a.id], sizeOverrides[a.id]);
-          const result = await generateQueueThumbnailFromEntry(a, entry, avoid, marks, fontPairings, backgroundColors, textOverrides[a.id], brandOverride);
+          const result = await generateQueueThumbnailFromEntry(a, entry, avoid, marks, fontPairings, backgroundColors, textOverrides[a.id], fontOverrides[a.id], sizeOverrides[a.id], markOverrides[a.id], overlayOverrides[a.id]);
           queuePreviewOverlayRef.current[a.id] = result.overlayColor;
           queuePreviewEntryRef.current[a.id] = entry;
           queuePreviewAutoRef.current[a.id] = result.auto;
@@ -719,11 +764,11 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
       const avoidEntry = queuePreviewEntryRef.current[a.id] || (prevId && queuePreviewEntryRef.current[prevId]) || null;
       const entry = pickRandomTexture(pool, avoidEntry);
       // A reshuffled background/mark keeps whatever wording staff already
-      // edited for this slide (see updateQueueItemText) and whatever font
-      // they picked for it (see updateQueueItemFont) - only the
-      // background/mark reroll, not anything staff specifically fixed.
-      const brandOverride = resolveSlideBrandOverride(fontPairings, fontOverrides[a.id], sizeOverrides[a.id]);
-      const result = await generateQueueThumbnailFromEntry(a, entry, avoid, marks, fontPairings, backgroundColors, textOverrides[a.id], brandOverride);
+      // edited for this slide (see updateQueueItemText), whatever font
+      // they picked for it (see updateQueueItemFont), and whatever mark-
+      // opacity/overlay they set (see updateQueueItemMark/updateQueueItemOverlay) -
+      // only the background/mark reroll, not anything staff specifically fixed.
+      const result = await generateQueueThumbnailFromEntry(a, entry, avoid, marks, fontPairings, backgroundColors, textOverrides[a.id], fontOverrides[a.id], sizeOverrides[a.id], markOverrides[a.id], overlayOverrides[a.id]);
       queuePreviewOverlayRef.current[a.id] = result.overlayColor;
       queuePreviewEntryRef.current[a.id] = entry;
       queuePreviewAutoRef.current[a.id] = result.auto;
@@ -734,7 +779,7 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
     } finally {
       generatingQueuePreviewsRef.current.delete(a.id);
     }
-  }, [photos, marks, fontPairings, backgroundColors, queueItems, textOverrides, fontOverrides, sizeOverrides, toast]);
+  }, [photos, marks, fontPairings, backgroundColors, queueItems, textOverrides, fontOverrides, sizeOverrides, markOverrides, overlayOverrides, toast]);
 
   // Redraws a queue item's cached look (same background/font/mark pick -
   // see queuePreviewAutoRef) with new headline/subtext wording, without
@@ -775,11 +820,11 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
     });
     const auto = queuePreviewAutoRef.current[a.id];
     if (!auto) return;
-    const brandOverride = resolveSlideBrandOverride(fontPairings, fontPairingId, sizeOverrides[a.id]);
-    const effectiveAuto = brandOverride ? {...auto, ...brandOverride} : auto;
+    const renderOverride = resolveSlideRenderOverride(fontPairings, fontPairingId, sizeOverrides[a.id], auto, markOverrides[a.id], overlayOverrides[a.id]);
+    const effectiveAuto = renderOverride ? {...auto, ...renderOverride} : auto;
     const result = renderQueueThumbnail(a, effectiveAuto, textOverrides[a.id]);
     setQueuePreviews(prev => ({...prev, [a.id]: {...prev[a.id], dataUrl: result.dataUrl}}));
-  }, [fontPairings, textOverrides, sizeOverrides]);
+  }, [fontPairings, textOverrides, sizeOverrides, markOverrides, overlayOverrides]);
 
   // Redraws a queue item's cached look with a staff-picked headline/
   // subhead size swapped in - same shape as updateQueueItemFont above,
@@ -796,11 +841,53 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
     });
     const auto = queuePreviewAutoRef.current[a.id];
     if (!auto) return;
-    const brandOverride = resolveSlideBrandOverride(fontPairings, fontOverrides[a.id], sizeOverride);
-    const effectiveAuto = brandOverride ? {...auto, ...brandOverride} : auto;
+    const renderOverride = resolveSlideRenderOverride(fontPairings, fontOverrides[a.id], sizeOverride, auto, markOverrides[a.id], overlayOverrides[a.id]);
+    const effectiveAuto = renderOverride ? {...auto, ...renderOverride} : auto;
     const result = renderQueueThumbnail(a, effectiveAuto, textOverrides[a.id]);
     setQueuePreviews(prev => ({...prev, [a.id]: {...prev[a.id], dataUrl: result.dataUrl}}));
-  }, [fontPairings, fontOverrides, textOverrides]);
+  }, [fontPairings, fontOverrides, textOverrides, markOverrides, overlayOverrides]);
+
+  // Redraws a queue item's cached look with a staff-picked mark/frame
+  // opacity swapped in - same shape as updateQueueItemSize above.
+  // markOpacityOverride of null/undefined clears it and reverts to
+  // whatever opacity the automatic generator originally picked for this
+  // slide's mark (see MARK_OPACITY_MIN/MAX, FRAME_OPACITY_MIN/MAX).
+  const updateQueueItemMark = useCallback((a, markOpacityOverride) => {
+    setMarkOverrides(prev => {
+      if (markOpacityOverride != null) return {...prev, [a.id]: markOpacityOverride};
+      const next = {...prev};
+      delete next[a.id];
+      return next;
+    });
+    const auto = queuePreviewAutoRef.current[a.id];
+    if (!auto) return;
+    const renderOverride = resolveSlideRenderOverride(fontPairings, fontOverrides[a.id], sizeOverrides[a.id], auto, markOpacityOverride, overlayOverrides[a.id]);
+    const effectiveAuto = renderOverride ? {...auto, ...renderOverride} : auto;
+    const result = renderQueueThumbnail(a, effectiveAuto, textOverrides[a.id]);
+    setQueuePreviews(prev => ({...prev, [a.id]: {...prev[a.id], dataUrl: result.dataUrl}}));
+  }, [fontPairings, fontOverrides, sizeOverrides, textOverrides, overlayOverrides]);
+
+  // Redraws a queue item's cached look with a staff-picked photo overlay
+  // color/strength swapped in - same shape as updateQueueItemMark above.
+  // overlayOverride of null/undefined clears it and reverts to whatever
+  // overlay the automatic generator originally picked for this slide's
+  // photo. Only meaningful for a photo-backed slide (render() in
+  // renderEngine.js never draws an overlay at all on a solid-color one),
+  // which is also why QueueTab only shows this control when auto.img is set.
+  const updateQueueItemOverlay = useCallback((a, overlayOverride) => {
+    setOverlayOverrides(prev => {
+      if (overlayOverride) return {...prev, [a.id]: overlayOverride};
+      const next = {...prev};
+      delete next[a.id];
+      return next;
+    });
+    const auto = queuePreviewAutoRef.current[a.id];
+    if (!auto) return;
+    const renderOverride = resolveSlideRenderOverride(fontPairings, fontOverrides[a.id], sizeOverrides[a.id], auto, markOverrides[a.id], overlayOverride);
+    const effectiveAuto = renderOverride ? {...auto, ...renderOverride} : auto;
+    const result = renderQueueThumbnail(a, effectiveAuto, textOverrides[a.id]);
+    setQueuePreviews(prev => ({...prev, [a.id]: {...prev[a.id], dataUrl: result.dataUrl}}));
+  }, [fontPairings, fontOverrides, sizeOverrides, textOverrides, markOverrides]);
 
   return (
     <div className="slide-maker" style={{fontFamily: ui.body, background: C.bg, minHeight: "100vh"}}>
@@ -858,6 +945,10 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
           onUpdateFont={updateQueueItemFont}
           sizeOverrides={sizeOverrides}
           onUpdateSize={updateQueueItemSize}
+          markOverrides={markOverrides}
+          onUpdateMark={updateQueueItemMark}
+          overlayOverrides={overlayOverrides}
+          onUpdateOverlay={updateQueueItemOverlay}
         />
       </div>
     </div>

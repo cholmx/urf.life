@@ -66,35 +66,49 @@ export const BUILT_IN_BACKGROUND_COLORS = [
   { name: "White", hex: "#FFFFFF", role: "light_bucket", inAutoRotation: false, textColors: [
     { name: "Black", hex: "#000000" },
     { name: "#1C2A2B", hex: "#1C2A2B" },
+  ], accentColors: [
+    { name: "Rosy Copper", hex: "#C65D3B" },
   ] },
   { name: "Jet Black", hex: "#1C2A2B", role: "dark_bucket", inAutoRotation: true, textColors: [
     { name: "White", hex: "#FFFFFF" },
     { name: "Yellow", hex: "#FFEAB7" },
     { name: "Cream", hex: "#F4ECDD" },
+  ], accentColors: [
+    { name: "Sandy Brown", hex: "#F9AB55" },
   ] },
   { name: "Cream", hex: "#F4ECDD", role: null, inAutoRotation: true, textColors: [
     { name: "Black", hex: "#000000" },
     { name: "#1C2A2B", hex: "#1C2A2B" },
+  ], accentColors: [
+    { name: "Jungle Teal", hex: "#5B8B75" },
   ] },
   { name: "Dark Teal", hex: "#172B2C", role: null, inAutoRotation: true, textColors: [
     { name: "White", hex: "#FFFFFF" },
     { name: "Yellow", hex: "#FFEAB7" },
     { name: "Cream", hex: "#F4ECDD" },
+  ], accentColors: [
+    { name: "Sandy Brown", hex: "#F9AB55" },
   ] },
   { name: "Rosy Copper", hex: "#C65D3B", role: null, inAutoRotation: true, textColors: [
     { name: "White", hex: "#FFFFFF" },
     { name: "Yellow", hex: "#FFEAB7" },
     { name: "Cream", hex: "#F4ECDD" },
+  ], accentColors: [
+    { name: "Jungle Teal", hex: "#5B8B75" },
   ] },
   { name: "Sandy Brown", hex: "#F9AB55", role: null, inAutoRotation: true, textColors: [
     { name: "White", hex: "#FFFFFF" },
     { name: "#1C2A2B", hex: "#1C2A2B" },
     { name: "Cream", hex: "#F4ECDD" },
+  ], accentColors: [
+    { name: "Jungle Teal", hex: "#5B8B75" },
   ] },
   { name: "Jungle Teal", hex: "#5B8B75", role: null, inAutoRotation: true, textColors: [
     { name: "White", hex: "#FFFFFF" },
     { name: "Yellow", hex: "#FFEAB7" },
     { name: "Cream", hex: "#F4ECDD" },
+  ], accentColors: [
+    { name: "Rosy Copper", hex: "#C65D3B" },
   ] },
 ];
 

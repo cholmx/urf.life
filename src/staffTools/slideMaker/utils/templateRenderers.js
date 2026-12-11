@@ -25,13 +25,13 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-// The three brand accent colors (rosy copper, sandy brown, jungle teal -
-// see BUILT_IN_BACKGROUND_COLORS in constants/data.js) used by the
-// color-block templates below (Inset, Ribbon, Bold, Bento, Swiss, Stripe,
-// Studio, Mega, Calm, Split, Editorial, Statement). Picked deterministically
-// from the slide's own bgColor (not randomly) so the same background
-// always gets the same accent across redraws of the same slide, and never
-// picks a color identical to the background itself.
+// Last-resort fallback only - every real slide now carries its own
+// brand.accentColor, picked from the staff-editable accentColors list on
+// whichever background the slide landed on (see the Palette tab's Accent
+// Colors section, and pickAccentColorFromList in SlideMaker.jsx). This
+// hash-based picker only ever runs for a background row with no accent
+// colors of its own yet (pre-migration rows, or one staff haven't set any
+// for), or for DEFAULT_BRAND, which has no real background at all.
 const ACCENT_POOL = ['#C65D3B', '#F9AB55', '#5B8B75'];
 
 // Deliberately chosen pairings for the seven built-in backgrounds (see
@@ -214,7 +214,7 @@ export const renderMinimal=(ctx,data,brand,contentW,cw,ch)=> {
 
 export const renderInset=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const strokeW = u * 1.1, inset = u * 4, radius = u * 4.5;
   ctx.save();
   ctx.strokeStyle = accent;
@@ -231,7 +231,7 @@ export const renderInset=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderRibbon=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const ribbonInk = inkOn(accent);
   const head = computeHeadline(ctx, data, brand, contentW, hw(brand, 800));
   const bandPadY = u * 4;
@@ -252,7 +252,7 @@ export const renderRibbon=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderBold=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const block = computeTextBlock(ctx, data, brand, { textW: contentW, headlineWeight: hw(brand, 800), subGap: u * 4 });
   const barW = u * 20, barH = u * 2.2, barGap = u * 4;
   const totalH = barH + barGap + block.totalH;
@@ -265,7 +265,7 @@ export const renderBold=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderBento=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const accentInk = inkOn(accent);
   const gap = u * 3, radius = u * 3.5;
   const areaX = margin, areaY = ch * 0.14, areaW = cw - margin * 2, areaH = ch * 0.72;
@@ -295,7 +295,7 @@ export const renderBento=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderSwiss=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const ruleY = ch * 0.16;
 
   ctx.save();
@@ -325,7 +325,7 @@ export const renderSwiss=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderStripe=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const stripeW = cw * 0.1;
   ctx.fillStyle = accent;
   ctx.fillRect(0, 0, stripeW, ch);
@@ -338,7 +338,7 @@ export const renderStripe=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderStudio=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const panelInset = u * 3.5, radius = u * 4;
   const panelX = panelInset, panelY = panelInset, panelW = cw - panelInset * 2, panelH = ch - panelInset * 2;
   roundRectPath(ctx, panelX, panelY, panelW, panelH, radius);
@@ -362,7 +362,7 @@ export const renderStudio=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderMega=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const accentInk = inkOn(accent);
   const bandH = ch * 0.32;
   const headPad = u * 6;
@@ -382,7 +382,7 @@ export const renderMega=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderCalm=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const inset = u * 4, radius = u * 4;
   roundRectPath(ctx, inset, inset, cw - inset * 2, ch - inset * 2, radius);
   ctx.fillStyle = hexToRgba(brand.textColor, 0.06);
@@ -400,7 +400,7 @@ export const renderCalm=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderSplit=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const panelW = cw * 0.38;
   ctx.fillStyle = accent;
   ctx.fillRect(cw - panelW, 0, panelW, ch);
@@ -412,7 +412,7 @@ export const renderSplit=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderEditorial=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const textW = contentW * 0.82;
   const block = computeTextBlock(ctx, data, brand, { textW, headlineWeight: hw(brand, 700), subGap: u * 4 });
   const startY = centerY(block.totalH, 0, ch);
@@ -425,7 +425,7 @@ export const renderEditorial=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
 export const renderStatement=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
-  const accent = pickAccentColor(brand.bgColor);
+  const accent = brand.accentColor || pickAccentColor(brand.bgColor);
   const tabW = u * 10, tabH = u * 2.4;
   ctx.fillStyle = accent;
   ctx.fillRect(margin, margin * 0.3, tabW, tabH);

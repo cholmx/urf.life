@@ -99,7 +99,34 @@ function SizeSlider({ id, label, value, onChange }) {
   );
 }
 
-export default function QueueTab({ items, previews, onRegenerate, onToggleSlideMade, defaultSlideTexts, textOverrides, onUpdateText, fontPairings, fontOverrides, onUpdateFont, sizeOverrides, onUpdateSize }) {
+// A single 0-1 opacity slider, shown as a 0-100% readout - used for both
+// the per-slide Mark Opacity control and the Photo Overlay's strength
+// control below (ov is stored 0-100 rather than 0-1, so callers convert
+// at the edges; the slider itself only ever deals in 0-1).
+function PercentSlider({ id, label, value, onChange }) {
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+        <label htmlFor={id} style={{ fontFamily: ui.display, fontSize: 9, fontWeight: 700, color: C.textTer, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          {label}
+        </label>
+        <span style={{ fontFamily: ui.body, fontSize: 11, color: C.textSec }}>{Math.round(value * 100)}%</span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={value}
+        onChange={e => onChange(Number(e.target.value))}
+        style={{ width: '100%', cursor: 'pointer' }}
+      />
+    </div>
+  );
+}
+
+export default function QueueTab({ items, previews, onRegenerate, onToggleSlideMade, defaultSlideTexts, textOverrides, onUpdateText, fontPairings, fontOverrides, onUpdateFont, sizeOverrides, onUpdateSize, markOverrides, onUpdateMark, overlayOverrides, onUpdateOverlay }) {
   const [regeneratingIds, setRegeneratingIds] = useState(() => new Set());
   const [editingId, setEditingId] = useState(null);
 
@@ -153,6 +180,26 @@ export default function QueueTab({ items, previews, onRegenerate, onToggleSlideM
           const effectiveSize = (sizeOverrides && sizeOverrides[a.id]) || {
             hSizeScale: activePairing?.hSizeScale ?? preview?.auto?.hSizeScale ?? 1,
             bSizeScale: activePairing?.bSizeScale ?? preview?.auto?.bSizeScale ?? 1,
+          };
+          // This slide's automatic pick carries either a markImg (an
+          // image watermark) or a markFrame (a stroked border), never
+          // both, or sometimes neither (the 20% chance of a plain slide -
+          // see MARK_SHOW_CHANCE in SlideMaker.jsx) - the slider only
+          // shows when one of the two is actually present to adjust.
+          const hasMark = !!(preview?.auto?.markImg || preview?.auto?.markFrame);
+          const hasMarkOverride = (markOverrides && markOverrides[a.id]) != null;
+          const effectiveMarkOpacity = hasMarkOverride
+            ? markOverrides[a.id]
+            : (preview?.auto?.markFrame?.opacity ?? preview?.auto?.markOpacity ?? 0);
+          // An overlay color/strength only ever renders over a photo
+          // background (see render() in renderEngine.js) - a solid-color
+          // slide carries no photo for it to wash over, so this control
+          // only shows for a photo-backed slide.
+          const isPhotoBacked = !!(preview?.auto?.img);
+          const hasOverlayOverride = !!(overlayOverrides && overlayOverrides[a.id]);
+          const effectiveOverlay = (overlayOverrides && overlayOverrides[a.id]) || {
+            overlayColor: preview?.auto?.overlayColor || '#000000',
+            ov: preview?.auto?.ov ?? 50,
           };
 
           return (
@@ -275,6 +322,58 @@ export default function QueueTab({ items, previews, onRegenerate, onToggleSlideM
                       style={{ alignSelf: 'flex-start', padding: '4px 10px', border: `1px solid ${C.border}`, borderRadius: 6, background: 'transparent', color: C.textTer, fontFamily: ui.body, fontSize: 11, cursor: 'pointer' }}
                     >
                       Reset size
+                    </button>
+                  )}
+                </div>
+              )}
+              {!editing && hasMark && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12, padding: '8px 10px', border: `1px solid ${C.border}`, borderRadius: 8, background: C.cardAlt }}>
+                  <PercentSlider
+                    id={`queue-${a.id}-mark-opacity`}
+                    label="Mark Opacity"
+                    value={effectiveMarkOpacity}
+                    onChange={v => onUpdateMark(a, v)}
+                  />
+                  {hasMarkOverride && (
+                    <button
+                      onClick={() => onUpdateMark(a, null)}
+                      title="Go back to this slide's automatic mark opacity"
+                      style={{ alignSelf: 'flex-start', padding: '4px 10px', border: `1px solid ${C.border}`, borderRadius: 6, background: 'transparent', color: C.textTer, fontFamily: ui.body, fontSize: 11, cursor: 'pointer' }}
+                    >
+                      Reset mark opacity
+                    </button>
+                  )}
+                </div>
+              )}
+              {!editing && isPhotoBacked && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12, padding: '8px 10px', border: `1px solid ${C.border}`, borderRadius: 8, background: C.cardAlt }}>
+                  <div style={{ fontFamily: ui.display, fontSize: 9, fontWeight: 700, color: C.textTer, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    Photo Overlay
+                  </div>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <input
+                      type="color"
+                      value={effectiveOverlay.overlayColor}
+                      onChange={e => onUpdateOverlay(a, { ...effectiveOverlay, overlayColor: e.target.value })}
+                      title="Overlay color"
+                      style={{ width: 28, height: 28, padding: 0, border: `1px solid ${C.border}`, borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <PercentSlider
+                        id={`queue-${a.id}-overlay-strength`}
+                        label="Overlay Strength"
+                        value={effectiveOverlay.ov / 100}
+                        onChange={v => onUpdateOverlay(a, { ...effectiveOverlay, ov: Math.round(v * 100) })}
+                      />
+                    </div>
+                  </div>
+                  {hasOverlayOverride && (
+                    <button
+                      onClick={() => onUpdateOverlay(a, null)}
+                      title="Go back to this slide's automatic overlay"
+                      style={{ alignSelf: 'flex-start', padding: '4px 10px', border: `1px solid ${C.border}`, borderRadius: 6, background: 'transparent', color: C.textTer, fontFamily: ui.body, fontSize: 11, cursor: 'pointer' }}
+                    >
+                      Reset overlay
                     </button>
                   )}
                 </div>
