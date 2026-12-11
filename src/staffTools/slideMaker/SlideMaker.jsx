@@ -301,17 +301,18 @@ function pickAutoTemplate() {
 
 // How faint the branded chevron-mark watermark (see MARK_OVERLAYS) reads
 // on an automatic slide - low enough to stay a texture, not a second
-// graphic competing with the headline. 8% lighter than the original
-// 0.1-0.24 range.
-const MARK_OPACITY_MIN = 0.09;
-const MARK_OPACITY_MAX = 0.22;
+// graphic competing with the headline. ~35% lighter than the previous
+// 0.09-0.22 range (itself 8% lighter than the original 0.1-0.24).
+const MARK_OPACITY_MIN = 0.06;
+const MARK_OPACITY_MAX = 0.14;
 
 // A frame's single thin stroke needs far more opacity than an image mark
 // to read as an intentional border at all - nowhere near as much ink on
-// the slide as a filled graphic, even before its own low opacity. 8%
-// lighter than the original 0.4-0.6 range.
-const FRAME_OPACITY_MIN = 0.37;
-const FRAME_OPACITY_MAX = 0.55;
+// the slide as a filled graphic, even before its own low opacity. ~35%
+// lighter than the previous 0.37-0.55 range (itself 8% lighter than the
+// original 0.4-0.6).
+const FRAME_OPACITY_MIN = 0.24;
+const FRAME_OPACITY_MAX = 0.36;
 
 // How often an automatic slide gets a watermark at all, solid-color or
 // photo-backed alike - the rest come back plain so it reads as an
