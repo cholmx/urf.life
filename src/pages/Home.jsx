@@ -83,6 +83,11 @@ const Home=()=> {
     {title: 'The Happenings',description: 'This week’s update',icon: FiMail,path: '/announcements',isInternal: true},
     {title: 'Sermon Blog',description: 'Weekly sermons',icon: FiFileText,path: '/sermon-blog',isInternal: true},
     {title: 'Shine Podcast',description: 'Latest episodes',icon: FiMic,path: '/shine-podcast',isInternal: true},
+    // Same "still has at least one active one" gate EventRegistration's own
+    // fetch applies - hasEvents already reflects that, so this button and
+    // the page it links to never disagree about whether there's anything
+    // to show.
+    ...(hasEvents ? [{title: 'Upcoming Events',description: 'Events happening soon',icon: FiCalendar,path: '/event-registration',isInternal: true}] : []),
     {title: 'Sermon Podcast',description: 'Listen to recordings',icon: FiHeadphones,path: '/sermon-podcast',isInternal: true},
     {title: 'Give',description: 'Support our ministry',icon: FiCreditCard,path: 'https://onrealm.org/urfellowship/-/form/give/now',isInternal: false},
     {title: 'Table Group Sign-Up',description: 'Join a small group',icon: FiUsers,path: '/table-group-signup',isInternal: true},
@@ -92,8 +97,7 @@ const Home=()=> {
     // fetch applies (isClassListingActive) - hasClasses already reflects
     // that, so this button and the page it links to never disagree about
     // whether there's anything to show.
-    ...(hasClasses ? [{title: 'Upcoming Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true}] : []),
-    ...(hasEvents ? [{title: 'Upcoming Events',description: 'Events happening soon',icon: FiCalendar,path: '/event-registration',isInternal: true}] : [])
+    ...(hasClasses ? [{title: 'Upcoming Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true}] : [])
   ];
 
   const quickLinks=[
@@ -185,7 +189,7 @@ const Home=()=> {
                   <span className="font-caladea italic text-xs uppercase tracking-widest text-text-light">Quick Links</span>
                   <div className="h-px w-10 bg-text-light/30"></div>
                 </motion.div>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap justify-center gap-3 w-full max-w-[344px] md:max-w-[711px]">
                   {quickLinks.map((link, i) => (
                     <QuickLinkButton key={link.title} {...link} delay={0.5 + i * 0.05} />
                   ))}
@@ -310,7 +314,7 @@ const QuickLinkButton = ({ title, icon, path, isInternal = false, delay = 0 }) =
   const inner = (
     <>
       <SafeIcon icon={icon} className="h-4 w-4 text-primary transition-transform duration-300 group-hover:scale-110 flex-shrink-0" />
-      <span className="text-xs md:text-sm font-extrabold font-gsans text-text-primary group-hover:text-primary transition-colors duration-200">{title}</span>
+      <span className="text-[11px] md:text-xs font-extrabold font-gsans text-text-primary group-hover:text-primary transition-colors duration-200">{title}</span>
     </>
   );
   return (
