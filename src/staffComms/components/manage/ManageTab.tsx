@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Image, EyeOff, Clock, Key, Search } from 'lucide-react';
-import { C, font, scopeChipColors, happeningTypeChipColors, recurringChipColor } from '../../lib/theme';
+import { C, font, scopeChipColors, happeningTypeChipColors, recurringChipColor, cardShadow, cardShadowElevated } from '../../lib/theme';
 import { colors } from '../../../styles/designTokens.js';
 import { btnPrimary, btnGhost } from '../ui/inputs';
 import { AnnouncementCard } from './AnnouncementCard';
@@ -192,7 +192,7 @@ export function ManageTab({ announcements, today, onSave, onDelete, onTogglePubl
       {!loading && announcements.length > 0 && (
         <div style={{
           background: C.card,
-          boxShadow: '0 2px 8px rgba(0,0,0,0.06), 0 8px 20px -4px rgba(0,0,0,0.07)',
+          boxShadow: cardShadow,
           borderRadius: 16,
           padding: '14px 16px',
           marginBottom: 20,
@@ -417,7 +417,7 @@ function DashboardStat({ icon: Icon, label, value, accent, sub, onClick }: { ico
         flex: '1 1 150px',
         minWidth: 150,
         background: C.card,
-        boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.04)',
+        boxShadow: cardShadow,
         border: `1px solid ${C.border}1A`,
         borderRadius: 14,
         padding: '14px 16px',
@@ -427,12 +427,12 @@ function DashboardStat({ icon: Icon, label, value, accent, sub, onClick }: { ico
         transition: 'box-shadow 0.15s, transform 0.15s, border-color 0.15s',
       }}
       onMouseEnter={e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 16px rgba(0,0,0,0.08), 0 16px 32px -8px rgba(0,0,0,0.10)';
+        (e.currentTarget as HTMLElement).style.boxShadow = cardShadowElevated;
         (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
         (e.currentTarget as HTMLElement).style.borderColor = `${accent}40`;
       }}
       onMouseLeave={e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = '0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.04)';
+        (e.currentTarget as HTMLElement).style.boxShadow = cardShadow;
         (e.currentTarget as HTMLElement).style.transform = 'translateY(0)';
         (e.currentTarget as HTMLElement).style.borderColor = `${C.border}1A`;
       }}

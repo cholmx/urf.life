@@ -79,3 +79,13 @@ export const font = {
   display: fonts.heading,
   mono:    "'JetBrains Mono', 'Fira Mono', monospace",
 } as const;
+
+// One shadow recipe for every card on the Manage dashboard (stat tiles,
+// the search/filter card, announcement cards) instead of each one
+// hand-typing its own - they used to drift out of sync with each other
+// (the stat tiles were lightened in isolation, leaving the search card
+// and a collapsed announcement card visibly heavier than the tiles
+// sitting right above them). elevated is for whatever in the UI reads as
+// "active" right now - hovered, expanded, or otherwise drawing focus.
+export const cardShadow = '0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.04)';
+export const cardShadowElevated = '0 4px 16px rgba(0,0,0,0.08), 0 16px 32px -8px rgba(0,0,0,0.10)';

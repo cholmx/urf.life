@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
-import { C, font, recurringChipColor } from '../../lib/theme';
+import { C, font, recurringChipColor, cardShadow, cardShadowElevated } from '../../lib/theme';
 import { colors } from '../../../styles/designTokens.js';
 import { ScopePill, HappeningTypePill, Pill } from '../ui/Pill';
 import { formatDateNice, weeksUntil, isSlideActive, isFlyerTextStale } from '../../lib/helpers';
@@ -68,13 +68,19 @@ export function AnnouncementCard({ a, today, onEdit, onDelete, onTogglePublish, 
   // Surfaced right on the collapsed row instead of only being visible by
   // opening the Dashboard's "Slides Due"/"Stale Descriptions" filters -
   // those stats say something needs attention somewhere in the list; this
-  // is what points at exactly which card.
+  // is what points at exactly which card. A bare icon read as unexplained
+  // at a glance (its reason only showed up in a hover tooltip), so the
+  // short label is now always visible - the full attentionReasons string
+  // (every reason, not just the first) still backs the tooltip for anyone
+  // who hovers.
   const slideNeeded = isSlideActive(a, today) && !a.slide_made;
   const descriptionStale = isFlyerTextStale(a, today);
-  const attentionReasons = [
+  const attentionList = [
     slideNeeded && 'Slide needed',
-    descriptionStale && 'Description written for a past date',
-  ].filter(Boolean).join(' · ');
+    descriptionStale && 'Description stale',
+  ].filter(Boolean) as string[];
+  const attentionReasons = attentionList.join(' · ');
+  const attentionLabel = attentionList.length > 1 ? `${attentionList.length} issues` : attentionList[0];
 
   const printInvite = () => {
     printHtml(buildInviteHTMLFromAnnouncement(a));
@@ -88,9 +94,7 @@ export function AnnouncementCard({ a, today, onEdit, onDelete, onTogglePublish, 
       onMouseLeave={() => setHovered(false)}
       style={{
         background: hovered && !expanded ? C.bgSubtle : C.card,
-        boxShadow: expanded
-          ? '0 4px 16px rgba(0,0,0,0.08), 0 16px 32px -8px rgba(0,0,0,0.10)'
-          : '0 2px 8px rgba(0,0,0,0.06), 0 8px 20px -4px rgba(0,0,0,0.07)',
+        boxShadow: expanded ? cardShadowElevated : cardShadow,
         borderRadius: 14,
         overflow: 'hidden',
         transition: 'box-shadow 0.15s, background 0.1s',
@@ -116,18 +120,24 @@ export function AnnouncementCard({ a, today, onEdit, onDelete, onTogglePublish, 
               </Pill>
             )}
             {a.is_published && (
-              <span style={{
-                fontFamily: font.display, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
-                color: colors.white, background: colors.primary, border: `1px solid ${colors.primary}`, borderRadius: 4, padding: '4px 10px',
-              }}>Published</span>
+              <Pill color={colors.white} bg={colors.primary} border={colors.primary} size="md">Published</Pill>
             )}
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           {attentionReasons && (
-            <span title={attentionReasons} style={{ display: 'flex', alignItems: 'center', color: colors.gold }}>
-              <AlertTriangle size={16} />
+            <span
+              title={attentionReasons}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0,
+                fontFamily: font.display, fontSize: 11, fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase',
+                color: colors.secondary, background: `${colors.gold}26`, border: `1px solid ${colors.gold}66`,
+                borderRadius: 999, padding: '4px 10px 4px 8px',
+              }}
+            >
+              <AlertTriangle size={12} color={colors.gold} />
+              {attentionLabel}
             </span>
           )}
 
@@ -202,7 +212,7 @@ export function AnnouncementCard({ a, today, onEdit, onDelete, onTogglePublish, 
                     opacity: toggling ? 0.5 : 1,
                     background: on ? C.accentBg : C.card,
                     border: `1px solid ${on ? C.accent + '55' : C.border}`,
-                    borderRadius: 6, padding: '4px 10px', margin: 0,
+                    borderRadius: 999, padding: '4px 10px', margin: 0,
                     cursor: toggling ? 'default' : 'pointer',
                     transition: 'all 0.15s',
                   }}
