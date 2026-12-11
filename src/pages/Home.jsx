@@ -262,7 +262,7 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
       ) : (
         <div className="relative z-10 flex flex-col items-center">
           <div className="p-2.5 rounded-xl bg-[#264647] mb-2.5 md:mb-3 transition-all duration-300 group-hover:scale-110 group-hover:bg-[#2b5452]">
-            <SafeIcon icon={icon} className="h-5 w-5 md:h-6 md:w-6 text-white" />
+            <SafeIcon icon={icon} className="h-5 w-5 md:h-6 md:w-6 text-white transition-colors duration-300 group-hover:text-[#F9AF5E]" />
           </div>
           <h3 className="text-sm md:text-base font-bold font-gsans leading-tight text-white">{title}</h3>
           <p className="font-sans italic text-xs leading-tight text-white/70 mt-0.5">{description}</p>
