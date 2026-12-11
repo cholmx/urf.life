@@ -92,7 +92,8 @@ const Home=()=> {
     // fetch applies (isClassListingActive) - hasClasses already reflects
     // that, so this button and the page it links to never disagree about
     // whether there's anything to show.
-    ...(hasClasses ? [{title: 'Upcoming Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true}] : [])
+    ...(hasClasses ? [{title: 'Upcoming Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true}] : []),
+    ...(hasEvents ? [{title: 'Upcoming Events',description: 'Events happening soon',icon: FiCalendar,path: '/event-registration',isInternal: true}] : [])
   ];
 
   const quickLinks=[
@@ -228,15 +229,11 @@ const Home=()=> {
 
 const HomeButton = ({ title, description, icon, path, isFeatured = false, isInternal = true, delay = 0, gradient = false, isYellow = false, isOrange = false, isLastOdd = false, stretch = false }) => {
   const baseClasses = isFeatured
-    ? "relative overflow-hidden p-4 md:p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block group w-full"
-    : `relative overflow-hidden p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block text-center group flex flex-col justify-center items-center w-full${stretch ? ' h-full' : ' min-h-[160px] md:min-h-[200px]'}`;
+    ? "relative overflow-hidden p-4 md:p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block group w-full hover:shadow-[0_0_20px_rgba(249,171,85,0.5)]"
+    : `relative overflow-hidden p-5 rounded-2xl clay-shadow transition-all duration-300 hover:-translate-y-1 active:scale-[0.97] block text-center group flex flex-col justify-center items-center w-full hover:shadow-[0_0_20px_rgba(249,171,85,0.5)]${stretch ? ' h-full' : ' min-h-[160px] md:min-h-[200px]'}`;
 
   const featuredClasses = gradient ? "" : "text-white";
-  // The hover highlight lives on just the icon's own background box below
-  // (group-hover:bg-[#5f8e78]) - this used to also fade the whole card to
-  // a lighter green on hover, which buried that icon highlight in a
-  // same-family green background instead of making it stand out.
-  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] text-white";
+  const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] hover:from-[#65927D] hover:to-[#5B8B75] text-white";
 
   const iconColor = (isYellow || isOrange) ? 'text-text-primary' : 'text-white';
   const textColor = (isYellow || isOrange) ? 'text-text-primary' : 'text-white';
