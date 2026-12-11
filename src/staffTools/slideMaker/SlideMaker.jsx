@@ -213,6 +213,21 @@ function pickContrastingTextColor(options, bgBrightness) {
   return pool[Math.floor(Math.random() * pool.length)].hex;
 }
 
+// For a solid Palette-tab background with no photo/overlay involved, the
+// staff picked these exact text colors against this exact hex - there's
+// no blended/unpreviewed brightness for MIN_CONTRAST_DIFF to guard
+// against here, so (unlike pickContrastingTextColor above) this trusts
+// every one of their picks equally instead of silently narrowing most
+// solid backgrounds down to whichever single option happens to clear
+// that bar. Only falls back to plain white/black when the background
+// has no text colors configured at all.
+function pickTextColorForSolid(textColors, bgBrightness) {
+  if (textColors && textColors.length > 0) {
+    return textColors[Math.floor(Math.random() * textColors.length)].hex;
+  }
+  return bgBrightness < 0.5 ? "#FFFFFF" : "#000000";
+}
+
 // Unlike pickContrastingTextColor, an accent color isn't picked for
 // contrast/readability - it's a deliberate design choice (a bar, panel,
 // or stripe color on the 12 color-block layouts - see templateRenderers.js),
@@ -387,7 +402,7 @@ async function computeAutoSlide(entry, avoidOverlayColors = [], marks = [], font
   const tmpl = pickAutoTemplate();
   if (entry.solid) {
     const bg = entry.solid;
-    const textColor = pickContrastingTextColor(bg.textColors, hexBrightness(bg.hex));
+    const textColor = pickTextColorForSolid(bg.textColors, hexBrightness(bg.hex));
     const mark = await pickMarkOverlay(hexBrightness(bg.hex) >= 0.5, marks);
     return {img: null, bgColor: bg.hex, textColor, overlayColor: null, ov: 0, blur: 0, tmpl, ...mark, ...font, accentColor: pickAccentColorFromList(bg.accentColors)};
   }
