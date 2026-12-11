@@ -234,10 +234,10 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
   const featuredClasses = gradient ? "" : "text-white";
   const mainClasses = "bg-gradient-to-b from-[#253839] to-[#172B2C] hover:from-[#65927D] hover:to-[#5B8B75] text-white";
 
-  const iconColor = (isYellow || isOrange) ? 'text-text-primary' : 'text-white';
-  const textColor = (isYellow || isOrange) ? 'text-text-primary' : 'text-white';
-  const subTextColor = (isYellow || isOrange) ? 'text-text-primary/70' : 'text-white/75';
-  const iconBgClass = (isYellow || isOrange) ? 'bg-black/10' : 'bg-white/15';
+  const iconColor = isYellow ? 'text-text-primary' : 'text-white';
+  const textColor = isYellow ? 'text-text-primary' : 'text-white';
+  const subTextColor = isYellow ? 'text-text-primary/70' : 'text-white/75';
+  const iconBgClass = isYellow ? 'bg-black/10' : 'bg-white/15';
 
   const content = (
     <>
@@ -282,7 +282,7 @@ const HomeButton = ({ title, description, icon, path, isFeatured = false, isInte
   const gradientStyle = gradient
     ? {background: 'linear-gradient(180deg, #65927D 0%, #5B8B75 100%)'}
     : isOrange
-      ? {background: 'linear-gradient(180deg, #F9B05F 0%, #F9AB55 100%)'}
+      ? {background: 'linear-gradient(180deg, #D4954A 0%, #B87B2E 100%)'}
       : isYellow
         ? {background: 'linear-gradient(180deg, #EE8663 0%, #C65E3B 100%)'}
         : isFeatured
