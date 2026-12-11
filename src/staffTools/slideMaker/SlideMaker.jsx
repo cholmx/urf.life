@@ -151,27 +151,15 @@ function pickRandomTexture(pool, avoidEntry) {
   return pick;
 }
 
-// Overlay choices for a dark-bucket texture, picked at random for some
-// variety between slides. Black and the brand dark teal pair fine with
-// either of the dark bucket's text colors (white or yellow). The three
-// brand accent colors (rosy copper, sandy brown, jungle teal) are
-// medium-brightness, not dark/light - they only read reliably with white
-// text, so they force it rather than leaving it to the bucket's own
-// random white/yellow pick.
-//
-// ov is each color's own overlay strength - copper and sandy brown are
-// the two the texture shows through the most at the teals' own 60%,
-// washing them out toward a muddy brown instead of a clean brand color,
-// so they get a stronger wash to stay recognizably on-brand. No plain
-// black wash option here (removed on request) - black stays available
-// as a text color (see the Palette tab's White/Cream text-color options),
-// just not as a photo-overlay tint.
-const DARK_OVERLAY_OPTIONS = [
-  {color: "#172B2C", textColor: null, ov: 60},
-  {color: "#C65D3B", textColor: "#FFFFFF", ov: 81},
-  {color: "#F9AB55", textColor: "#FFFFFF", ov: 81},
-  {color: "#5B8B75", textColor: "#FFFFFF", ov: 60},
-];
+// Overlay-wash strength for a dark-bucket texture - flat across whatever
+// background the Palette tab's auto-rotation pool hands back (see
+// autoBrandForBrightness below), the same way LIGHT_WASH_OV works for a
+// light-bucket texture. There used to be a separate hardcoded set of 4
+// brand colors (with 3 of them forcing white text) used here instead of
+// the approved palette - removed because it meant a dark photo's overlay
+// tint, and sometimes its text color, never actually came from anything
+// staff configured in the Palette tab.
+const DARK_WASH_OV = 70;
 
 // Strength of the light-bucket wash (see autoBrandForBrightness below) -
 // was a flat 80, now 8% lighter.
@@ -232,34 +220,29 @@ function pickAccentColorFromList(list) {
 // darkBucket/lightBucket come from the Palette tab's staff-managed
 // backgroundColors (see findBucket) - whatever two backgrounds carry
 // the dark_bucket/light_bucket role right now, not a fixed pair.
+//
+// Both the dark and light wash draw their overlay tint (and that tint's
+// own text/accent colors) from the exact same approved rotation pool -
+// whatever's currently toggled "in automatic rotation" in the Palette
+// tab - so every color a photo slide can show, and not just a solid
+// slide's, is one the staff actually set up there. Falls back to the
+// bucket's own color/text/accent list only if nothing at all is in
+// rotation.
 function autoBrandForBrightness(brightness, avoidOverlayColors = [], darkBucket, lightBucket, backgroundColors = []) {
   const bucket = brightness < 0.5 ? darkBucket : lightBucket;
+  const wash = brightness < 0.5 ? DARK_WASH_OV : LIGHT_WASH_OV;
 
-  if (brightness < 0.5) {
-    const choices = DARK_OVERLAY_OPTIONS.filter(o => !avoidOverlayColors.includes(o.color));
-    const pool = choices.length > 0 ? choices : DARK_OVERLAY_OPTIONS;
-    const overlay = pool[Math.floor(Math.random() * pool.length)];
-    const effectiveBg = blendedBrightness(overlay.color, overlay.ov, brightness);
-    const candidates = overlay.textColor ? [{hex: overlay.textColor}] : bucket.textColors;
-    const textColor = pickTextColor(candidates, effectiveBg);
-    return {bgColor: bucket.hex, textColor, overlayColor: overlay.color, ov: overlay.ov, accentColor: pickAccentColorFromList(bucket.accentColors)};
-  }
-  // Light bucket wash draws from whatever's currently in the Palette
-  // tab's auto-rotation pool (the same backgrounds solid slides pick
-  // from) instead of a fixed white - so deleting a color there, White
-  // included, removes it from this wash too. Falls back to the light
-  // bucket's own color only if nothing's in rotation at all.
   const rotation = (backgroundColors || []).filter(bg => bg.inAutoRotation);
   const choices = rotation.filter(bg => !avoidOverlayColors.includes(bg.hex));
   const pool = choices.length > 0 ? choices : rotation;
   if (pool.length > 0) {
     const choice = pool[Math.floor(Math.random() * pool.length)];
-    const effectiveBg = blendedBrightness(choice.hex, LIGHT_WASH_OV, brightness);
+    const effectiveBg = blendedBrightness(choice.hex, wash, brightness);
     const textColor = pickTextColor(choice.textColors, effectiveBg);
-    return {bgColor: bucket.hex, textColor, overlayColor: choice.hex, ov: LIGHT_WASH_OV, accentColor: pickAccentColorFromList(choice.accentColors)};
+    return {bgColor: bucket.hex, textColor, overlayColor: choice.hex, ov: wash, accentColor: pickAccentColorFromList(choice.accentColors)};
   }
-  const effectiveBg = blendedBrightness(bucket.hex, LIGHT_WASH_OV, brightness);
-  return {bgColor: bucket.hex, textColor: pickTextColor(bucket.textColors, effectiveBg), overlayColor: bucket.hex, ov: LIGHT_WASH_OV, accentColor: pickAccentColorFromList(bucket.accentColors)};
+  const effectiveBg = blendedBrightness(bucket.hex, wash, brightness);
+  return {bgColor: bucket.hex, textColor: pickTextColor(bucket.textColors, effectiveBg), overlayColor: bucket.hex, ov: wash, accentColor: pickAccentColorFromList(bucket.accentColors)};
 }
 
 // Resolves one staff-managed pairing (see getFontPairings in
