@@ -8,12 +8,18 @@ import { SkeletonBox, LoadingTransition } from '../components/LoadingSkeletons';
 import { useCleanContent } from '../hooks/useCleanContent';
 import supabase from '../lib/supabase';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
+import { formatDate } from '../utils/dateFormat';
+import { getYouTubeEmbedUrl } from '../utils/youtube';
 
 const CapitalCampaign = () => {
+  const [updates, setUpdates] = useState([]);
   const [visionItems, setVisionItems] = useState([]);
   const [faqs, setFaqs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('vision');
+  // Matches AdminCapitalCampaign's own tab order/default (Updates first) -
+  // this is the staff's main way to tell the congregation how the
+  // campaign is going, so it's what a visitor sees first.
+  const [activeTab, setActiveTab] = useState('updates');
   const [openFaqId, setOpenFaqId] = useState(null);
 
   useCleanContent();
@@ -24,7 +30,13 @@ const CapitalCampaign = () => {
 
   const fetchAllContent = async () => {
     try {
-      const [visionRes, faqsRes] = await Promise.all([
+      const [updatesRes, visionRes, faqsRes] = await Promise.all([
+        supabase
+          .from('campaign_updates')
+          .select('*')
+          .eq('published', true)
+          .order('display_order', { ascending: true })
+          .order('created_at', { ascending: false }),
         supabase
           .from('campaign_vision')
           .select('*')
@@ -38,9 +50,11 @@ const CapitalCampaign = () => {
           .order('display_order', { ascending: true })
       ]);
 
+      if (updatesRes.error) throw updatesRes.error;
       if (visionRes.error) throw visionRes.error;
       if (faqsRes.error) throw faqsRes.error;
 
+      setUpdates(updatesRes.data || []);
       setVisionItems(visionRes.data || []);
       setFaqs(faqsRes.data || []);
     } catch (error) {
@@ -49,6 +63,55 @@ const CapitalCampaign = () => {
       setTimeout(() => setLoading(false), 600);
     }
   };
+
+  const renderUpdates = () => (
+    <div className="space-y-8">
+      {updates.length === 0 ? (
+        <div className="text-center py-12">
+          <SafeIcon icon={FiFileText} className="h-16 w-16 text-text-light mx-auto mb-4" />
+          <p className="text-xl">No updates yet</p>
+          <p className="text-text-light">Check back soon!</p>
+        </div>
+      ) : (
+        updates.map((update, index) => (
+          <motion.div
+            key={update.id}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: index * 0.05 }}
+            className="card-clay rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+          >
+            {update.type === 'video' && update.video_url && (
+              <div className="aspect-video bg-gray-200">
+                <iframe
+                  src={getYouTubeEmbedUrl(update.video_url)}
+                  title={update.title}
+                  className="w-full h-full"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              </div>
+            )}
+            <div className="p-8">
+              <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+                <h3 className="text-2xl md:text-3xl">{update.title}</h3>
+                <span className="text-sm text-text-light whitespace-nowrap">
+                  {formatDate(update.created_at, { year: 'numeric', month: 'short', day: 'numeric' })}
+                </span>
+              </div>
+              <div className="prose max-w-none">
+                <div
+                  className="announcement-content"
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(update.content) }}
+                />
+              </div>
+            </div>
+          </motion.div>
+        ))
+      )}
+    </div>
+  );
 
   const renderVision = () => (
     <div className="space-y-8">
@@ -142,9 +205,9 @@ const CapitalCampaign = () => {
     </div>
   );
 
-  // Vision (mandatory top image + title + prose) and FAQs (a short
-  // collapsed accordion row) have different enough shapes that one shared
-  // skeleton would either over- or under-shoot the real height.
+  // Vision/Updates (optional top image or video + title + prose) and FAQs
+  // (a short collapsed accordion row) have different enough shapes that
+  // one shared skeleton would either over- or under-shoot the real height.
   const renderTabSkeleton = () => {
     if (activeTab === 'faqs') {
       return (
@@ -161,7 +224,7 @@ const CapitalCampaign = () => {
         </div>
       );
     }
-    // vision (the only other tab)
+    // vision/updates share this shape
     return (
       <div className="space-y-8">
         {Array.from({ length: 2 }).map((_, i) => (
@@ -245,6 +308,17 @@ const CapitalCampaign = () => {
         >
           <div className="inline-flex bg-white rounded-full shadow-md p-1.5 gap-1">
             <button
+              onClick={() => setActiveTab('updates')}
+              className={`flex items-center space-x-2 px-6 py-2.5 rounded-full text-sm transition-all duration-300 ${
+                activeTab === 'updates' ? 'text-white shadow-md' : 'text-text-light hover:text-text-primary'
+              }`}
+              style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 700, ...(activeTab === 'updates' ? { backgroundColor: '#172B2C' } : {}) }}
+            >
+              <SafeIcon icon={FiFileText} className="h-4 w-4" />
+              <span>Updates</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('vision')}
               className={`flex items-center space-x-2 px-6 py-2.5 rounded-full text-sm transition-all duration-300 ${
                 activeTab === 'vision' ? 'text-white shadow-md' : 'text-text-light hover:text-text-primary'
@@ -273,6 +347,7 @@ const CapitalCampaign = () => {
           isLoading={loading}
           skeleton={renderTabSkeleton()}
         >
+          {activeTab === 'updates' && renderUpdates()}
           {activeTab === 'vision' && renderVision()}
           {activeTab === 'faqs' && renderFaqs()}
         </LoadingTransition>
