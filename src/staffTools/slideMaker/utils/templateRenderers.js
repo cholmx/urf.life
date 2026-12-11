@@ -3,20 +3,6 @@ import {wrapText,wrapSubtext,drawLines,blockHeight,roundRectPath} from './canvas
 const hw = (brand, fallback) => brand.hWeight ?? fallback;
 const bw = (brand, fallback) => brand.bWeight ?? fallback;
 
-// Perceptual brightness (0=black,1=white) - same formula as SlideMaker.jsx's
-// own hexBrightness, duplicated here rather than imported since it's a
-// 4-line pure-math helper and this file otherwise has zero dependency on
-// SlideMaker.jsx.
-function hexBrightness(hex) {
-  const h = (hex || "#000000").replace("#", "");
-  const r = parseInt(h.substring(0, 2), 16) || 0;
-  const g = parseInt(h.substring(2, 4), 16) || 0;
-  const b = parseInt(h.substring(4, 6), 16) || 0;
-  return (r * 299 + g * 587 + b * 114) / 1000 / 255;
-}
-
-const inkOn = (hex) => (hexBrightness(hex) < 0.5 ? "#FFFFFF" : "#000000");
-
 function hexToRgba(hex, alpha) {
   const h = (hex || "#000000").replace("#", "");
   const r = parseInt(h.substring(0, 2), 16) || 0;
@@ -232,7 +218,6 @@ export const renderInset=(ctx,data,brand,contentW,margin,cw,ch)=> {
 export const renderRibbon=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
   const accent = brand.accentColor || pickAccentColor(brand.bgColor);
-  const ribbonInk = inkOn(accent);
   const head = computeHeadline(ctx, data, brand, contentW, hw(brand, 800));
   const bandPadY = u * 4;
   const bandH = blockHeight(head.lines, head.headLH) + bandPadY * 2;
@@ -244,7 +229,7 @@ export const renderRibbon=(ctx,data,brand,contentW,margin,cw,ch)=> {
 
   ctx.fillStyle = accent;
   ctx.fillRect(0, bandY, cw, bandH);
-  drawLines(ctx, head.lines, cw / 2, bandY + bandPadY, head.headFont, ribbonInk, "center", head.headLH, brand.hLetterSpacing ?? 0);
+  drawLines(ctx, head.lines, cw / 2, bandY + bandPadY, head.headFont, brand.textColor, "center", head.headLH, brand.hLetterSpacing ?? 0);
   if (sub.lines.length) {
     drawLines(ctx, sub.lines, cw / 2, bandY + bandH + subGap, sub.font, brand.textColor, "center", sub.lineHeightPx);
   }
@@ -266,7 +251,6 @@ export const renderBold=(ctx,data,brand,contentW,margin,cw,ch)=> {
 export const renderBento=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
   const accent = brand.accentColor || pickAccentColor(brand.bgColor);
-  const accentInk = inkOn(accent);
   const gap = u * 3, radius = u * 3.5;
   const areaX = margin, areaY = ch * 0.14, areaW = cw - margin * 2, areaH = ch * 0.72;
   const hasSub = Boolean(data.line2);
@@ -277,7 +261,7 @@ export const renderBento=(ctx,data,brand,contentW,margin,cw,ch)=> {
   ctx.fill();
   const headPad = u * 6;
   const headBlock = computeTextBlock(ctx, { line1: data.line1, line2: null }, brand, { textW: leftW - headPad * 2, headlineWeight: hw(brand, 800) });
-  drawTextBlock(ctx, headBlock, { ...brand, textColor: accentInk }, areaX + headPad, areaY + (areaH - headBlock.totalH) / 2, "left");
+  drawTextBlock(ctx, headBlock, brand, areaX + headPad, areaY + (areaH - headBlock.totalH) / 2, "left");
 
   if (hasSub) {
     const rightX = areaX + leftW + gap, rightW = areaW - leftW - gap;
@@ -363,7 +347,6 @@ export const renderStudio=(ctx,data,brand,contentW,margin,cw,ch)=> {
 export const renderMega=(ctx,data,brand,contentW,margin,cw,ch)=> {
   const u = Math.min(cw, ch) / 100;
   const accent = brand.accentColor || pickAccentColor(brand.bgColor);
-  const accentInk = inkOn(accent);
   const bandH = ch * 0.32;
   const headPad = u * 6;
 
@@ -376,7 +359,7 @@ export const renderMega=(ctx,data,brand,contentW,margin,cw,ch)=> {
     const subPad = u * 6;
     const sub = computeSubtext(ctx, data, brand, cw - subPad * 2);
     const subTotalH = blockHeight(sub.lines, sub.lineHeightPx);
-    drawLines(ctx, sub.lines, subPad, ch - bandH + (bandH - subTotalH) / 2, sub.font, accentInk, "left", sub.lineHeightPx);
+    drawLines(ctx, sub.lines, subPad, ch - bandH + (bandH - subTotalH) / 2, sub.font, brand.textColor, "left", sub.lineHeightPx);
   }
 };
 
