@@ -15,21 +15,20 @@
 - Inferred palette from email shell: #F4F1E8 cream, #83A682 green, #1E1E21 text, #6B6B6B secondary, #E5E5E5 dividers; serif body (Georgia), uppercase letter-spaced eyebrow headings.
 - Email pattern: centered 640px white card on cream page, summary-table detail rows, HTML-escaped user input.
 - Slide Maker: color-block layouts (Inset, Ribbon, Bento, etc.) use per-background accent colors for bars/panels/stripes; staff manage via Palette tab.
-- Site-wide banner feature: staff compose message + optional link in admin, toggle visibility on/off; banner hidden by default.
+- Site-wide banner feature: staff compose message + optional link in admin, toggle visibility; hidden by default.
 
 ## Decisions, constraints & rationale
 
 - Framework: Vite + React.
 - Edge functions use Resend for email; `RESEND_API_KEY` / `RESEND_FROM_EMAIL` set at project level (shared across functions).
 - `send-form-email` (JWT verify off, anonymous visitors): recipients read from `form_notification_settings_portal123` table (`notification_email`), supports comma-separated list, falls back to info@urfellowship.com only if row missing/empty. Handles formType: contact, realm, table_group (400 otherwise). Subjects sanitized; body HTML-escaped.
-- `send-rental-email` separate (renter + configurable staff address).
-- Other functions: `invite-staff` requires sign-in; `admin-bootstrap` does not.
+- `send-rental-email` separate (renter + configurable staff address). `invite-staff` requires sign-in; `admin-bootstrap` does not.
 - Security pattern: DB functions run elevated internally but executable only by authenticated staff.
-- Applied `20261211034839_add_slide_background_accent_colors.sql`: Slide Maker backgrounds now have their own accent-color list (empty by default; built-in accents used until staff set theirs via Palette tab).
-- Applied `20261211140000_create_site_banner_table.sql`: site banner table exists; public/anonymous read-only, staff-only write; banner empty and off by default. Resolves prior page error from frontend querying nonexistent banner table.
+- Applied migrations: `...add_slide_background_accent_colors.sql` (background-level accent colors, staff-set via Palette tab) and `...create_site_banner_table.sql` (public read-only, staff-only write; resolves frontend error querying missing table).
 - Apply pending migrations before investigating missing functions.
-- Public DB functions include: `ai_tag_untagged_sermons`, `import_youtube_videos`, `parse_sermon_title`, `request_youtube_feed_check`, `sermon_text_to_paragraphs`, `split_sermon_description`, `staff_comms/staff_slide` timestamp triggers, YouTube XML helpers.
-- YouTube integration: RSS/XML feed ingestion; staff-triggered on-demand feed check/import. Sermon pipeline: import → parse → paragraphs → AI tagging.
+- Public DB functions include: `ai_tag_untagged_sermons`, `import_youtube_videos`, `parse_sermon_title`, `request_youtube_feed_check`, `sermon_text_to_paragraphs`, `split_sermon_description`, staff_comms/staff_slide timestamp triggers, YouTube XML helpers.
+- YouTube integration: RSS/XML feed ingestion; channel ID `UCQtl2NJ6-SnnsgMXpsV1K6w`. Hourly scheduled feed check runs on the hour (~xx:10); staff can also trigger manual on-demand checks. Wait-window for feed response was extended (from ~8s to longer) so slow responses complete instead of false-timing out; verified working via a manual check that took ~11s.
+- Feed health inspection: query `net._http_response` for recent status codes/error messages; healthy = status 200 with channel ID present in content.
 - Privilege inspection via system catalog; grants view name differs in this Postgres version.
 
 ## Open questions & assumptions
@@ -38,4 +37,4 @@
 - Unknown: whether frontend consumes DB functions via RPC; what `net_wait_response` serves; schemas for sermons, staff_comms, staff_slide.
 - E2E email delivery via `send-form-email` not yet verified with a real submission.
 - Admin UI for editing `form_notification_settings_portal123` assumed to exist; not independently confirmed.
-- Assumed: frontend already handles rendering the site banner from the (now existing) table; actual banner display styling on the public site unverified.
+- Assumed: frontend renders the site banner from the (now existing) table; public-site banner styling unverified.
