@@ -413,7 +413,11 @@
     @apply bg-neutral-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-neutral-700 active:scale-95 transition-all duration-200 inline-flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .admin-btn-secondary {
-    @apply bg-neutral-100 text-neutral-900 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-neutral-200 active:scale-95 transition-all duration-200 inline-flex items-center space-x-2;
+    /* hover:bg-neutral-200 resolves to the dark teal brand color (see
+       fiveColorRamp in tailwind.config.js - neutral-200 isn't a light
+       gray here), so hover:text-white is required or the base
+       text-neutral-900 (near-black) goes near-invisible on hover. */
+    @apply bg-neutral-100 text-neutral-900 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-neutral-200 hover:text-white active:scale-95 transition-all duration-200 inline-flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-neutral-100 disabled:hover:text-neutral-900;
   }
   .admin-btn-danger {
     @apply p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors;
