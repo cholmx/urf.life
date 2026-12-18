@@ -1,0 +1,163 @@
+import supabase from '../lib/supabase';
+
+const BUCKET_NAME = 'class-downloads';
+
+// Lowercase letters/numbers/hyphens only - matches the UNIQUE slug
+// column in class_pages_portal123 and what /classes/:slug can actually
+// route on. Collapses runs of invalid characters/whitespace to a
+// single hyphen rather than rejecting them outright, so typing a
+// normal title still produces a usable suggestion.
+export function slugify(value) {
+  return (value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function isValidSlug(slug) {
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug || '');
+}
+
+export async function getClassPages() {
+  const { data, error } = await supabase
+    .from('class_pages_portal123')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function getClassPageBySlug(slug) {
+  const { data, error } = await supabase
+    .from('class_pages_portal123')
+    .select('*')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function createClassPage({ title, slug, description }) {
+  const { data, error } = await supabase
+    .from('class_pages_portal123')
+    .insert({ title, slug, description: description || '' })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateClassPage(id, patch) {
+  const { data, error } = await supabase
+    .from('class_pages_portal123')
+    .update(patch)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteClassPage(id) {
+  const { error } = await supabase.from('class_pages_portal123').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function getWeeks(classPageId) {
+  const { data, error } = await supabase
+    .from('class_weeks_portal123')
+    .select('*')
+    .eq('class_page_id', classPageId)
+    .order('display_order', { ascending: true })
+    .order('week_number', { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
+export async function getWeekByNumber(classPageId, weekNumber) {
+  const { data, error } = await supabase
+    .from('class_weeks_portal123')
+    .select('*')
+    .eq('class_page_id', classPageId)
+    .eq('week_number', weekNumber)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function createWeek(classPageId, { weekNumber, title, content, displayOrder }) {
+  const { data, error } = await supabase
+    .from('class_weeks_portal123')
+    .insert({
+      class_page_id: classPageId,
+      week_number: weekNumber,
+      title,
+      content: content || '',
+      display_order: displayOrder ?? weekNumber,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateWeek(id, patch) {
+  const { data, error } = await supabase
+    .from('class_weeks_portal123')
+    .update(patch)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteWeek(id) {
+  const { error } = await supabase.from('class_weeks_portal123').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function getDownloads(classPageId) {
+  const { data, error } = await supabase
+    .from('class_downloads_portal123')
+    .select('*')
+    .eq('class_page_id', classPageId)
+    .order('display_order', { ascending: true })
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
+export async function uploadDownload(classPageId, file, label, displayOrder) {
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${Date.now()}-${crypto.randomUUID()}.${fileExt}`;
+  const storagePath = `${classPageId}/${fileName}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .upload(storagePath, file, { cacheControl: '3600', upsert: false });
+  if (uploadError) throw uploadError;
+
+  const { data: { publicUrl } } = supabase.storage.from(BUCKET_NAME).getPublicUrl(storagePath);
+
+  const { data, error } = await supabase
+    .from('class_downloads_portal123')
+    .insert({
+      class_page_id: classPageId,
+      label: label || file.name,
+      file_url: publicUrl,
+      storage_path: storagePath,
+      display_order: displayOrder ?? 0,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteDownload(id, storagePath) {
+  await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+  const { error } = await supabase.from('class_downloads_portal123').delete().eq('id', id);
+  if (error) throw error;
+}

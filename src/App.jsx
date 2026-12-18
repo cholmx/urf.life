@@ -33,6 +33,8 @@ const Admin = lazy(() => import('./pages/Admin'))
 const Yellow = lazy(() => import('./pages/Yellow'))
 const Green = lazy(() => import('./pages/Green'))
 const CapitalCampaign = lazy(() => import('./pages/CapitalCampaign'))
+const ClassPage = lazy(() => import('./pages/ClassPage'))
+const ClassWeekPage = lazy(() => import('./pages/ClassWeekPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 const pageVariants = {
@@ -155,6 +157,8 @@ const AnimatedRoutes = () => {
             <Route path="/green" element={<Green />} />
             <Route path="/capital-campaign" element={<CapitalCampaign />} />
             <Route path="/growth-campaign" element={<CapitalCampaign />} />
+            <Route path="/classes/:slug" element={<ClassPage />} />
+            <Route path="/classes/:slug/:weekNumber" element={<ClassWeekPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
