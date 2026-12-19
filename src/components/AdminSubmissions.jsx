@@ -47,7 +47,10 @@ const AdminSubmissions = ({ initialTab }) => {
   // storage, shared across Contact/Realm/Table Groups rather than one
   // list per form type, since all three currently notify the same people.
   const saveSettings = async () => {
-    if (!settingsId) return;
+    if (!settingsId) {
+      toast.error('Settings have not loaded yet - please refresh and try again.');
+      return;
+    }
     const emails = notificationEmail.split(',').map((e) => e.trim()).filter(Boolean);
     if (emails.length === 0 || emails.some((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))) {
       toast.error('Enter one or more valid email addresses, separated by commas.');

@@ -24,8 +24,22 @@ export const parseDevotionalFile = (text) => {
 
       const [, month, day, title] = dateMatch;
       const monthNum = MONTHS[month.toUpperCase()];
+      const dayNum = parseInt(day, 10);
       const currentYear = new Date().getFullYear();
       const dateStr = `${currentYear}-${monthNum.toString().padStart(2, '0')}-${day.padStart(2, '0')}`;
+
+      // A typo like "FEBRUARY 30" would otherwise parse into a calendar-
+      // invalid date, surfacing later only as an opaque Postgres date-cast
+      // error far from the actual mistake in the import file. Validate by
+      // round-tripping through a real Date: an invalid day rolls into the
+      // next month, which a month mismatch catches. Skip the entry (and,
+      // by leaving currentDevotional unset, its body lines too) rather
+      // than importing a wrong or rejected date.
+      const check = new Date(currentYear, monthNum - 1, dayNum);
+      if (check.getMonth() !== monthNum - 1 || check.getDate() !== dayNum) {
+        currentDevotional = null;
+        continue;
+      }
 
       currentDevotional = {
         devotional_date: dateStr,

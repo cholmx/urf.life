@@ -45,7 +45,10 @@ const AdminSiteBanner = () => {
   }, []);
 
   const handleSave = async () => {
-    if (!rowId) return;
+    if (!rowId) {
+      toast.error('Settings have not loaded yet - please refresh and try again.');
+      return;
+    }
     if (isActive && !message.trim()) {
       toast.error('Enter a message before turning the banner on.');
       return;

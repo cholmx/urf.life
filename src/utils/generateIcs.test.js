@@ -31,10 +31,10 @@ describe('buildIcsContent', () => {
     expect(content).toContain('DTEND:20260906T200000');
   });
 
-  it('rolls an end time past midnight over to the next hour correctly', () => {
+  it('rolls a default one-hour block that crosses midnight over to the next calendar day', () => {
     const content = buildIcsContent({ title: 'Late Watch Night', date: '2026-12-31', startTime: '23:30' });
     expect(content).toContain('DTSTART:20261231T233000');
-    expect(content).toContain('DTEND:20261231T003000');
+    expect(content).toContain('DTEND:20270101T003000');
   });
 
   it('strips HTML from the description and escapes commas/semicolons', () => {

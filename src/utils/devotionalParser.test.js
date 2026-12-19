@@ -68,4 +68,19 @@ two lines.`;
   it('returns an empty array for text with no recognizable date headers', () => {
     expect(parseDevotionalFile('just some random text\n\nwith no headers')).toEqual([]);
   });
+
+  it('skips an entry with a calendar-invalid date (e.g. February 30) instead of importing it', () => {
+    const text = `FEBRUARY 30: Bad Date Entry
+
+Some content that should never be saved.
+
+MARCH 1: A Valid Entry
+
+This one is fine.`;
+
+    const result = parseDevotionalFile(text);
+
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe('A Valid Entry');
+  });
 });

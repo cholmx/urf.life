@@ -45,9 +45,15 @@ const buildVEvent = ({ uid, title, description, date, startTime, endTime, locati
   } else if (endTime) {
     dtEnd = formatIcsDateTime(date, endTime);
   } else {
-    // No end time given - default to a one-hour block.
+    // No end time given - default to a one-hour block. Built via a real
+    // Date object (not `(h + 1) % 24` on the same date string) so a start
+    // time in the last hour of the day correctly rolls over to the next
+    // calendar day instead of producing a DTEND that's earlier than
+    // DTSTART on the same date.
     const [h, min] = startTime.split(':').map(Number);
-    dtEnd = formatIcsDateTime(date, `${pad((h + 1) % 24)}:${pad(min)}`);
+    const [y, m, d] = date.split('-').map(Number);
+    const endDateTime = new Date(y, m - 1, d, h + 1, min);
+    dtEnd = `${endDateTime.getFullYear()}${pad(endDateTime.getMonth() + 1)}${pad(endDateTime.getDate())}T${pad(endDateTime.getHours())}${pad(endDateTime.getMinutes())}00`;
   }
 
   return [
