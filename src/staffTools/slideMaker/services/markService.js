@@ -9,8 +9,10 @@ const MAX_HEIGHT = 2000;
 
 async function resizeImage(file) {
   return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
       let width = img.width;
       let height = img.height;
 
@@ -46,8 +48,11 @@ async function resizeImage(file) {
         file.type
       );
     };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+    img.onerror = (err) => {
+      URL.revokeObjectURL(objectUrl);
+      reject(err);
+    };
+    img.src = objectUrl;
   });
 }
 
@@ -78,11 +83,16 @@ export async function uploadMark(file, pool) {
     .getPublicUrl(filePath);
 
   const img = new Image();
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = reject;
-    img.src = URL.createObjectURL(resizedFile);
-  });
+  const objectUrl = URL.createObjectURL(resizedFile);
+  try {
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = objectUrl;
+    });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 
   const { data: markRecord, error: dbError } = await supabase
     .from('staff_slide_marks_portal123')

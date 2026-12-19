@@ -53,7 +53,10 @@ export function render(canvas, tmplId, data, brand, bgImg, overlayColor, ov, blu
   ctx.clip();
   ctx.fillStyle = brand.bgColor; ctx.fillRect(0, 0, canvasW, canvasH);
 
-  if (bgImg) {
+  // A decoded-but-degenerate image (0 width/height) would otherwise send
+  // Infinity/NaN into drawImage below - fall back to the flat color fill
+  // already drawn above instead.
+  if (bgImg && bgImg.width > 0 && bgImg.height > 0) {
     if (blur > 0) {
       ctx.filter = `blur(${blur}px)`;
     }

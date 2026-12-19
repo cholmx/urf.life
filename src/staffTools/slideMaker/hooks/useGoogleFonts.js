@@ -94,7 +94,10 @@ export default function useGoogleFonts(fontPairings = []) {
 
     return () => {
       cancelled = true;
-      document.head.removeChild(link);
+      // .remove() rather than parentNode.removeChild() - a no-op if the
+      // link was already detached by something else, instead of throwing
+      // NotFoundError.
+      link.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [depKey]);
