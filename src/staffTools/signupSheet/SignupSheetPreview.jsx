@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { FiPrinter } from 'react-icons/fi';
 import { colors } from '../../styles/designTokens.js';
 
@@ -9,6 +9,17 @@ const SignupSheetPreview = ({ sheetData, setSheetData, onBack, happening, saveSt
   const tableRef = useRef(null);
   const resizingRef = useRef(null);
   const [activeHandle, setActiveHandle] = useState(null);
+  // If this component unmounts mid-drag (navigating away while the mouse
+  // button is still down), the mouseup that would normally remove these
+  // never fires - clean them up on unmount too, or they leak for the rest
+  // of the page's life, referencing a stale resizingRef closure.
+  const activeListenersRef = useRef(null);
+  useEffect(() => () => {
+    if (activeListenersRef.current) {
+      window.removeEventListener('mousemove', activeListenersRef.current.onMove);
+      window.removeEventListener('mouseup', activeListenersRef.current.onUp);
+    }
+  }, []);
 
   const handlePrint = () => window.print();
   const isCompact = sheetData.rows > 25;
@@ -41,11 +52,13 @@ const SignupSheetPreview = ({ sheetData, setSheetData, onBack, happening, saveSt
 
     const onUp = () => {
       resizingRef.current = null;
+      activeListenersRef.current = null;
       setActiveHandle(null);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
 
+    activeListenersRef.current = { onMove, onUp };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }, [sheetData.columns, setSheetData]);

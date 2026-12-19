@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SignupSheetBuilder from './SignupSheetBuilder';
 import SignupSheetPreview from './SignupSheetPreview';
 import supabase from '../../lib/supabase';
@@ -35,6 +35,15 @@ export default function SignupSheetMaker({ happening, onClearHappening }) {
   const [sheetData, setSheetData] = useState(defaultSheetData);
   const [saveState, setSaveState] = useState('idle');
   const [loadedForId, setLoadedForId] = useState(null);
+  // A load failure (network blip, timeout) used to be treated identically
+  // to "no sheet exists yet" - falling back to blank defaults and marking
+  // itself loaded, so clicking "Save to Happening" would silently
+  // overwrite a previously-saved sheet with those blanks. Now a failure
+  // blocks the builder entirely until a retry actually succeeds.
+  const [loadError, setLoadError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const sheetDataRef = useRef(sheetData);
+  useEffect(() => { sheetDataRef.current = sheetData; }, [sheetData]);
 
   useEffect(() => {
     if (!happening || loadedForId === happening.id) return;
@@ -46,7 +55,11 @@ export default function SignupSheetMaker({ happening, onClearHappening }) {
         .eq('id', happening.id)
         .single();
       if (cancelled) return;
-      const existing = !error ? data?.signup_sheet_config : null;
+      if (error) {
+        setLoadError(error);
+        return;
+      }
+      const existing = data?.signup_sheet_config;
       if (existing) {
         setSheetData(existing);
       } else {
@@ -58,11 +71,12 @@ export default function SignupSheetMaker({ happening, onClearHappening }) {
             : 'Date & Time:',
         });
       }
+      setLoadError(null);
       setLoadedForId(happening.id);
       setSaveState('idle');
     })();
     return () => { cancelled = true; };
-  }, [happening, loadedForId]);
+  }, [happening, loadedForId, retryCount]);
 
   // Wraps the raw setter so any edit after a save clears the "Saved"/
   // "error" button state back to idle - otherwise the button kept
@@ -76,12 +90,42 @@ export default function SignupSheetMaker({ happening, onClearHappening }) {
   const handleSaveToHappening = async () => {
     if (!happening) return;
     setSaveState('saving');
+    const snapshot = sheetData;
     const { error } = await supabase
       .from('staff_announcements_portal123')
-      .update({ signup_sheet_config: sheetData })
+      .update({ signup_sheet_config: snapshot })
       .eq('id', happening.id);
-    setSaveState(error ? 'error' : 'saved');
+    if (error) {
+      setSaveState('error');
+      return;
+    }
+    // If the sheet was edited again while this save was in flight,
+    // updateSheetData already reset saveState to 'idle' for that edit -
+    // only the edit's own future save can truthfully claim "Saved", so
+    // don't overwrite that back to "saved" for a snapshot that's now stale.
+    if (sheetDataRef.current === snapshot) {
+      setSaveState('saved');
+    }
   };
+
+  if (happening && loadError) {
+    return (
+      <div className="signup-sheet-tool">
+        <div className="rounded-lg border border-red-300 bg-red-50 p-6 text-center">
+          <p className="text-red-700 font-medium mb-3">
+            Couldn't load this happening's saved sign-up sheet. Saving now would overwrite it with a blank one, so saving is blocked until this loads correctly.
+          </p>
+          <button
+            type="button"
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="px-4 py-2 rounded-md bg-red-600 text-white text-sm font-medium hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="signup-sheet-tool">
