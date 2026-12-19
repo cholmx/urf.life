@@ -13,6 +13,7 @@ import {formatDate,formatTime,getTodayDateString} from '../utils/dateFormat';
 import AddToCalendarButton from '../components/AddToCalendarButton';
 import {isArchived} from '../staffComms/lib/helpers';
 import {withDisplayDate} from '../staffComms/lib/calendar-grid';
+import {isSafeUrl} from '../utils/isSafeUrl';
 
 const EventRegistration=()=> {
   const [events,setEvents]=useState([]);
@@ -138,7 +139,7 @@ const EventRegistration=()=> {
                   dangerouslySetInnerHTML={{__html: sanitizeHtml(plainTextToHtml(event.flyer_text))}}
                 />
                 <div className="flex flex-wrap items-center gap-4">
-                  {event.link && (
+                  {event.link && isSafeUrl(event.link) && (
                     <StandardButton
                       onClick={() => window.open(event.link, '_blank', 'noopener,noreferrer')}
                       icon={FiExternalLink}

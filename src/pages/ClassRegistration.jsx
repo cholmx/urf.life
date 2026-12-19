@@ -13,6 +13,7 @@ import {formatDate,formatTime,getTodayDateString} from '../utils/dateFormat';
 import AddToCalendarButton from '../components/AddToCalendarButton';
 import {isClassListingActive} from '../staffComms/lib/helpers';
 import {getClassPages} from '../services/classPagesService';
+import {isSafeUrl} from '../utils/isSafeUrl';
 
 const ClassRegistration=()=> {
   const navigate=useNavigate();
@@ -136,7 +137,7 @@ const ClassRegistration=()=> {
                   dangerouslySetInnerHTML={{__html: sanitizeHtml(plainTextToHtml(classItem.flyer_text))}}
                 />
                 <div className="flex flex-wrap items-center gap-4">
-                  {classItem.link && (
+                  {classItem.link && isSafeUrl(classItem.link) && (
                     <StandardButton
                       onClick={() => window.open(classItem.link, '_blank', 'noopener,noreferrer')}
                       icon={FiExternalLink}

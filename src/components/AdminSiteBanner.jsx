@@ -3,6 +3,7 @@ import { FiSave } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
 import supabase from '../lib/supabase';
 import { useToast } from '../hooks/useToast';
+import { isSafeUrl } from '../utils/isSafeUrl';
 import { SkeletonBox } from './LoadingSkeletons';
 
 // Same single-row settings pattern as AdminSubmissions' notification
@@ -47,6 +48,10 @@ const AdminSiteBanner = () => {
     if (!rowId) return;
     if (isActive && !message.trim()) {
       toast.error('Enter a message before turning the banner on.');
+      return;
+    }
+    if (linkUrl.trim() && !isSafeUrl(linkUrl.trim())) {
+      toast.error('Link must be an internal path (e.g. /resources) or a valid http(s) link.');
       return;
     }
     setSaving(true);

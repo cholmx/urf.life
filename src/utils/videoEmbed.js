@@ -1,4 +1,5 @@
 import { getYouTubeEmbedUrl } from './youtube';
+import { isSafeUrl } from './isSafeUrl';
 
 // Resolves whatever staff paste into a week's Video field into a URL safe
 // to use as an <iframe src>. Three shapes, tried in order:
@@ -18,6 +19,6 @@ import { getYouTubeEmbedUrl } from './youtube';
 export function getVideoEmbedUrl(input) {
   if (!input) return null;
   const iframeSrcMatch = input.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
-  if (iframeSrcMatch) return iframeSrcMatch[1];
+  if (iframeSrcMatch) return isSafeUrl(iframeSrcMatch[1]) ? iframeSrcMatch[1] : null;
   return getYouTubeEmbedUrl(input);
 }

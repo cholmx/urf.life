@@ -7,6 +7,7 @@ import { toTitleCase } from '../utils/textFormat';
 import { useSupabaseCrud } from '../hooks/useSupabaseCrud';
 import { useToast } from '../hooks/useToast';
 import { useConfirmDelete } from '../hooks/useConfirmDelete';
+import { isSafeUrl } from '../utils/isSafeUrl';
 
 const AdminFeaturedButtons=()=> {
   const toast=useToast();
@@ -27,6 +28,10 @@ const AdminFeaturedButtons=()=> {
 
   const handleSubmit=async (e)=> {
     e.preventDefault();
+    if (!isSafeUrl(formData.path)) {
+      toast.error('Address must be an internal path (e.g. /resources) or a valid http(s) link.');
+      return;
+    }
     setSaving(true);
     try {
       if (editingId) {

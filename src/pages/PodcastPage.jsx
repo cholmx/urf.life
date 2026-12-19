@@ -7,6 +7,7 @@ import PageNav from '../common/PageNav';
 import { SkeletonEpisode, LoadingTransition } from '../components/LoadingSkeletons';
 import AudioPlayer from '../components/AudioPlayer';
 import StandardButton from '../components/StandardButton';
+import { isSafeUrl } from '../utils/isSafeUrl';
 
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=400&h=400&fit=crop';
 
@@ -293,7 +294,7 @@ export default function PodcastPage({ service, titleFallback, subtitleFallback, 
                               <span>Audio Coming Soon</span>
                             </div>
                           )}
-                          {episode.link && (
+                          {episode.link && isSafeUrl(episode.link) && (
                             <StandardButton
                               onClick={() => window.open(episode.link, '_blank', 'noopener,noreferrer')}
                               icon={FiExternalLink}
