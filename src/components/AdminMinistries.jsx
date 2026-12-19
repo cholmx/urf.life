@@ -13,7 +13,7 @@ import { useConfirm } from '../hooks/useConfirm';
 const AdminMinistries=()=> {
   const toast=useToast();
   const confirm=useConfirm();
-  const {items: ministries,loading,fetchItems,insertItem,updateItem,deleteItem}=useSupabaseCrud(
+  const {items: ministries,loading,fetchItems,deleteItem}=useSupabaseCrud(
     'ministries_portal123',
     {orderBy: 'display_order',ascending: true}
   );
@@ -64,35 +64,21 @@ const AdminMinistries=()=> {
           : 0)
       };
 
-      let ministryId=editingId;
+      const featureData=features.map((feature,index)=> ({
+        feature_text: feature.feature_text || feature,
+        display_order: index
+      }));
 
-      if (editingId) {
-        await updateItem(editingId,ministryData);
-      } else {
-        const inserted=await insertItem(ministryData);
-        ministryId=inserted[0].id;
-      }
-
-      // Always clear existing features first, even when the new list is
-      // empty - otherwise removing every feature from a ministry left the
-      // old rows in place and they'd silently reappear next time it's edited.
-      await supabase
-        .from('ministry_features_portal123')
-        .delete()
-        .eq('ministry_id',ministryId);
-
-      if (features.length > 0) {
-        const featureData=features.map((feature,index)=> ({
-          ministry_id: ministryId,
-          feature_text: feature.feature_text || feature,
-          display_order: index
-        }));
-
-        const {error: featuresError}=await supabase
-          .from('ministry_features_portal123')
-          .insert(featureData);
-        if (featuresError) throw featuresError;
-      }
+      // Runs the ministry upsert and the feature swap inside one
+      // transaction server-side - a failure partway through no longer
+      // leaves the ministry saved but its features wiped (or an insert
+      // whose read-back we blindly indexed into).
+      const {error}=await supabase.rpc('save_ministry_with_features',{
+        p_ministry_id: editingId || null,
+        p_ministry: ministryData,
+        p_features: featureData,
+      });
+      if (error) throw error;
 
       handleCancel();
       fetchItems();
