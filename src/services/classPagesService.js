@@ -86,7 +86,7 @@ export async function getWeekByNumber(classPageId, weekNumber) {
   return data;
 }
 
-export async function createWeek(classPageId, { weekNumber, title, content, displayOrder }) {
+export async function createWeek(classPageId, { weekNumber, title, content, videoUrl, audioUrl, audioStoragePath, displayOrder }) {
   const { data, error } = await supabase
     .from('class_weeks_portal123')
     .insert({
@@ -94,12 +94,38 @@ export async function createWeek(classPageId, { weekNumber, title, content, disp
       week_number: weekNumber,
       title,
       content: content || '',
+      video_url: videoUrl || null,
+      audio_url: audioUrl || null,
+      audio_storage_path: audioStoragePath || null,
       display_order: displayOrder ?? weekNumber,
     })
     .select()
     .single();
   if (error) throw error;
   return data;
+}
+
+// Reuses the class-downloads bucket (already public, already has the
+// right storage.objects policies) rather than a separate audio bucket -
+// a week's audio file isn't conceptually different from a curriculum
+// download, just played instead of downloaded.
+export async function uploadWeekAudio(classPageId, file) {
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${Date.now()}-${crypto.randomUUID()}.${fileExt}`;
+  const storagePath = `${classPageId}/audio/${fileName}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .upload(storagePath, file, { cacheControl: '3600', upsert: false });
+  if (uploadError) throw uploadError;
+
+  const { data: { publicUrl } } = supabase.storage.from(BUCKET_NAME).getPublicUrl(storagePath);
+  return { url: publicUrl, storagePath };
+}
+
+export async function deleteWeekAudio(storagePath) {
+  if (!storagePath) return;
+  await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
 }
 
 export async function updateWeek(id, patch) {

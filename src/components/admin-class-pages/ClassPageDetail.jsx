@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { FiArrowLeft, FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiUpload, FiFile, FiExternalLink } from 'react-icons/fi';
+import { FiArrowLeft, FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiUpload, FiFile, FiExternalLink, FiMusic, FiVideo, FiFileText } from 'react-icons/fi';
 import SafeIcon from '../../common/SafeIcon';
 import { SkeletonBox } from '../LoadingSkeletons';
 import { useToast } from '../../hooks/useToast';
@@ -7,9 +7,10 @@ import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import {
   getWeeks, createWeek, updateWeek, deleteWeek,
   getDownloads, uploadDownload, deleteDownload,
+  uploadWeekAudio, deleteWeekAudio,
 } from '../../services/classPagesService';
 
-const emptyWeekForm = { title: '', content: '' };
+const emptyWeekForm = { title: '', content: '', videoUrl: '' };
 
 const ClassPageDetail = ({ classPage, onBack }) => {
   const toast = useToast();
@@ -21,12 +22,26 @@ const ClassPageDetail = ({ classPage, onBack }) => {
   const [showWeekForm, setShowWeekForm] = useState(false);
   const [editingWeekId, setEditingWeekId] = useState(null);
   const [savingWeek, setSavingWeek] = useState(false);
+  // The week's current audio (when editing one that already has it) -
+  // kept separate from weekAudioFile/removeAudio below since it's not a
+  // plain form field: it's either kept as-is, replaced by a newly picked
+  // file, or cleared outright.
+  const [existingAudio, setExistingAudio] = useState(null);
+  const [weekAudioFile, setWeekAudioFile] = useState(null);
+  const [removeAudio, setRemoveAudio] = useState(false);
 
   const [downloadLabel, setDownloadLabel] = useState('');
   const [downloadFile, setDownloadFile] = useState(null);
   const [uploadingDownload, setUploadingDownload] = useState(false);
 
-  const confirmDeleteWeek = useConfirmDelete(deleteWeek, 'Delete this week? Its content will be gone.');
+  const confirmDeleteWeek = useConfirmDelete(
+    async (id) => {
+      const week = weeks.find((w) => w.id === id);
+      if (week?.audio_storage_path) await deleteWeekAudio(week.audio_storage_path);
+      await deleteWeek(id);
+    },
+    'Delete this week? Its content will be gone.'
+  );
   const confirmDeleteDownload = useConfirmDelete(
     (id) => deleteDownload(id, downloads.find((d) => d.id === id)?.storage_path),
     'Delete this download?'
@@ -54,14 +69,26 @@ const ClassPageDetail = ({ classPage, onBack }) => {
     e.preventDefault();
     setSavingWeek(true);
     try {
-      if (editingWeekId) {
-        await updateWeek(editingWeekId, { title: weekForm.title, content: weekForm.content });
-      } else {
-        await createWeek(classPage.id, { weekNumber: nextWeekNumber, title: weekForm.title, content: weekForm.content });
+      let audioUrl = existingAudio?.url || null;
+      let audioStoragePath = existingAudio?.storagePath || null;
+      if (weekAudioFile) {
+        const uploaded = await uploadWeekAudio(classPage.id, weekAudioFile);
+        if (existingAudio?.storagePath) await deleteWeekAudio(existingAudio.storagePath);
+        audioUrl = uploaded.url;
+        audioStoragePath = uploaded.storagePath;
+      } else if (removeAudio && existingAudio) {
+        await deleteWeekAudio(existingAudio.storagePath);
+        audioUrl = null;
+        audioStoragePath = null;
       }
-      setWeekForm(emptyWeekForm);
-      setEditingWeekId(null);
-      setShowWeekForm(false);
+
+      const fields = { title: weekForm.title, content: weekForm.content, videoUrl: weekForm.videoUrl, audioUrl, audioStoragePath };
+      if (editingWeekId) {
+        await updateWeek(editingWeekId, { title: fields.title, content: fields.content, video_url: fields.videoUrl || null, audio_url: fields.audioUrl, audio_storage_path: fields.audioStoragePath });
+      } else {
+        await createWeek(classPage.id, { weekNumber: nextWeekNumber, ...fields });
+      }
+      handleCancelWeek();
       await refetch();
     } catch (err) {
       console.error('Error saving week:', err);
@@ -72,13 +99,19 @@ const ClassPageDetail = ({ classPage, onBack }) => {
   };
 
   const handleEditWeek = (week) => {
-    setWeekForm({ title: week.title, content: week.content || '' });
+    setWeekForm({ title: week.title, content: week.content || '', videoUrl: week.video_url || '' });
+    setExistingAudio(week.audio_url ? { url: week.audio_url, storagePath: week.audio_storage_path } : null);
+    setWeekAudioFile(null);
+    setRemoveAudio(false);
     setEditingWeekId(week.id);
     setShowWeekForm(true);
   };
 
   const handleCancelWeek = () => {
     setWeekForm(emptyWeekForm);
+    setExistingAudio(null);
+    setWeekAudioFile(null);
+    setRemoveAudio(false);
     setEditingWeekId(null);
     setShowWeekForm(false);
   };
@@ -166,13 +199,40 @@ const ClassPageDetail = ({ classPage, onBack }) => {
                   />
                 </div>
                 <div>
-                  <label className="admin-label">Content</label>
+                  <label className="admin-label">Text <span className="text-text-light font-normal">(optional)</span></label>
                   <textarea
                     value={weekForm.content}
                     onChange={(e) => setWeekForm({ ...weekForm, content: e.target.value })}
                     className="admin-input"
                     rows={6}
                     placeholder="This week's reading, discussion questions, notes..."
+                  />
+                </div>
+                <div>
+                  <label className="admin-label">Video <span className="text-text-light font-normal">(optional - YouTube link)</span></label>
+                  <input
+                    type="url"
+                    value={weekForm.videoUrl}
+                    onChange={(e) => setWeekForm({ ...weekForm, videoUrl: e.target.value })}
+                    className="admin-input"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                  />
+                </div>
+                <div>
+                  <label className="admin-label">Audio <span className="text-text-light font-normal">(optional)</span></label>
+                  {existingAudio && !removeAudio && !weekAudioFile && (
+                    <div className="flex items-center gap-3 mb-2">
+                      <audio controls src={existingAudio.url} className="h-10" />
+                      <button type="button" onClick={() => setRemoveAudio(true)} className="text-sm text-red-500 hover:underline flex-shrink-0">
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    onChange={(e) => { setWeekAudioFile(e.target.files?.[0] || null); setRemoveAudio(false); }}
+                    className="admin-input"
                   />
                 </div>
                 <div className="flex space-x-4">
@@ -196,6 +256,11 @@ const ClassPageDetail = ({ classPage, onBack }) => {
                   <div key={week.id} className="py-3 flex justify-between items-start">
                     <div>
                       <p className="text-sm font-semibold text-text-primary">Week {week.week_number}: {week.title}</p>
+                      <div className="flex items-center gap-3 mt-1 text-text-light">
+                        {week.content?.trim() && <SafeIcon icon={FiFileText} className="h-3.5 w-3.5" title="Has text" />}
+                        {week.video_url && <SafeIcon icon={FiVideo} className="h-3.5 w-3.5" title="Has video" />}
+                        {week.audio_url && <SafeIcon icon={FiMusic} className="h-3.5 w-3.5" title="Has audio" />}
+                      </div>
                     </div>
                     <div className="flex space-x-2 ml-4 flex-shrink-0">
                       <button onClick={() => handleEditWeek(week)} className="admin-btn-edit">

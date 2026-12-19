@@ -8,6 +8,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import NotFound from './NotFound';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { plainTextToHtml } from '../lib/textToHtml';
+import { getYouTubeEmbedUrl } from '../utils/youtube';
 import { getClassPageBySlug, getWeekByNumber } from '../services/classPagesService';
 
 const ClassWeekPage = () => {
@@ -77,10 +78,30 @@ const ClassWeekPage = () => {
           <div className="p-8 md:p-10">
             <p className="text-sm text-primary font-extrabold uppercase tracking-wide mb-2">Week {week.week_number}</p>
             <h1 className="text-2xl md:text-3xl font-extrabold text-text-primary mb-6">{week.title}</h1>
-            <div
-              className="text-text-primary prose prose-sm max-w-none rendered-content"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(plainTextToHtml(week.content)) }}
-            />
+
+            {week.video_url && (
+              <div className="aspect-video bg-gray-200 rounded-lg overflow-hidden mb-6">
+                <iframe
+                  src={getYouTubeEmbedUrl(week.video_url)}
+                  title={week.title}
+                  className="w-full h-full"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              </div>
+            )}
+
+            {week.audio_url && (
+              <audio controls src={week.audio_url} className="w-full mb-6" />
+            )}
+
+            {week.content?.trim() && (
+              <div
+                className="text-text-primary prose prose-sm max-w-none rendered-content"
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(plainTextToHtml(week.content)) }}
+              />
+            )}
           </div>
         </motion.div>
       </div>
