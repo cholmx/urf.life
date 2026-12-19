@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiToggleLeft, FiToggleRight, FiArrowLeft, FiExternalLink } from 'react-icons/fi';
+import { FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiArrowLeft, FiExternalLink } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
 import { SkeletonTable, SkeletonForm, LoadingTransition } from './LoadingSkeletons';
 import { useSupabaseCrud } from '../hooks/useSupabaseCrud';
@@ -9,7 +9,7 @@ import { useConfirmDelete } from '../hooks/useConfirmDelete';
 import { slugify, isValidSlug } from '../services/classPagesService';
 import ClassPageDetail from './admin-class-pages/ClassPageDetail';
 
-const emptyForm = { title: '', slug: '', description: '', is_visible: false };
+const emptyForm = { title: '', slug: '', description: '' };
 
 const AdminClassPages = () => {
   const toast = useToast();
@@ -42,7 +42,6 @@ const AdminClassPages = () => {
         title: formData.title,
         slug,
         description: formData.description,
-        is_visible: formData.is_visible,
       };
       if (editingId) {
         await updateItem(editingId, payload);
@@ -63,7 +62,7 @@ const AdminClassPages = () => {
   };
 
   const handleEdit = (page) => {
-    setFormData({ title: page.title, slug: page.slug, description: page.description || '', is_visible: page.is_visible });
+    setFormData({ title: page.title, slug: page.slug, description: page.description || '' });
     setSlugEdited(true);
     setEditingId(page.id);
     setShowForm(true);
@@ -79,15 +78,6 @@ const AdminClassPages = () => {
   const handleDelete = (id) => confirmDelete(id, {
     onError: () => toast.error('Error deleting class page. Please try again.'),
   });
-
-  const handleToggleVisible = async (page) => {
-    try {
-      await updateItem(page.id, { is_visible: !page.is_visible });
-    } catch (error) {
-      console.error('Error toggling class page visibility:', error);
-      toast.error('Error updating visibility. Please try again.');
-    }
-  };
 
   if (selectedPage) {
     return (
@@ -105,7 +95,6 @@ const AdminClassPages = () => {
           <h2 className="text-2xl text-text-primary">Class Pages</h2>
           <p className="text-sm text-text-light mt-1">
             A multi-week class with its own address, a page per week, and downloadable files.
-            Hiding a class only keeps it off any site listing - its direct link always works.
           </p>
         </div>
         <button onClick={() => setShowForm(true)} className="admin-btn-primary">
@@ -154,17 +143,6 @@ const AdminClassPages = () => {
                   placeholder="Shown at the top of the class's main page."
                 />
               </div>
-              <div>
-                <label className="flex items-center space-x-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.is_visible}
-                    onChange={(e) => setFormData({ ...formData, is_visible: e.target.checked })}
-                    className="w-4 h-4 text-primary focus:ring-primary border-accent-dark rounded"
-                  />
-                  <span className="text-sm font-medium text-text-primary">Visible (listed on the site, not just reachable by direct link)</span>
-                </label>
-              </div>
               <div className="flex space-x-4">
                 <button type="submit" disabled={saving} className="admin-btn-primary">
                   <SafeIcon icon={FiSave} className="h-4 w-4" />
@@ -192,12 +170,7 @@ const AdminClassPages = () => {
                 <div key={page.id} className="p-6">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
-                      <div className="flex items-center space-x-3 mb-2">
-                        <h3 className="text-lg text-text-primary">{page.title}</h3>
-                        <span className={`px-2 py-1 text-xs rounded-full ${page.is_visible ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
-                          {page.is_visible ? 'Visible' : 'Hidden'}
-                        </span>
-                      </div>
+                      <h3 className="text-lg text-text-primary mb-2">{page.title}</h3>
                       {page.description && <p className="text-sm text-text-light mb-2">{page.description}</p>}
                       <a
                         href={`#/classes/${page.slug}`}
@@ -209,13 +182,6 @@ const AdminClassPages = () => {
                       </a>
                     </div>
                     <div className="flex space-x-2 ml-4">
-                      <button
-                        onClick={() => handleToggleVisible(page)}
-                        className={`p-2 rounded-lg transition-colors ${page.is_visible ? 'text-green-600 hover:bg-green-100' : 'text-gray-400 hover:bg-gray-100'}`}
-                        title={page.is_visible ? 'Hide' : 'Make visible'}
-                      >
-                        <SafeIcon icon={page.is_visible ? FiToggleRight : FiToggleLeft} className="h-5 w-5" />
-                      </button>
                       <button onClick={() => handleEdit(page)} className="admin-btn-edit">
                         <SafeIcon icon={FiEdit} className="h-4 w-4" />
                       </button>
