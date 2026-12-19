@@ -6,7 +6,11 @@ import { SkeletonTable, SkeletonForm, LoadingTransition } from './LoadingSkeleto
 import { useSupabaseCrud } from '../hooks/useSupabaseCrud';
 import { useToast } from '../hooks/useToast';
 import { useConfirmDelete } from '../hooks/useConfirmDelete';
-import { slugify, isValidSlug } from '../services/classPagesService';
+import {
+  slugify, isValidSlug,
+  getWeeks, getDownloads, getWeekFiles,
+  deleteWeekAudio, deleteDownload,
+} from '../services/classPagesService';
 import ClassPageDetail from './admin-class-pages/ClassPageDetail';
 
 const emptyForm = { title: '', slug: '', description: '' };
@@ -17,7 +21,24 @@ const AdminClassPages = () => {
     'class_pages_portal123',
     { orderBy: 'created_at', ascending: false }
   );
-  const confirmDelete = useConfirmDelete(deleteItem, 'Delete this class page? Its weeks and downloads will be deleted too.');
+  const confirmDelete = useConfirmDelete(
+    async (id) => {
+      // The DB cascade removes every week/download ROW when the class page
+      // goes, but it doesn't touch the actual files those rows point to in
+      // storage - clean those up first or they sit orphaned in the bucket
+      // forever (same pattern as ClassPageDetail's own single-week delete).
+      const weeks = await getWeeks(id).catch(() => []);
+      for (const week of weeks) {
+        if (week.audio_storage_path) await deleteWeekAudio(week.audio_storage_path);
+        const weekFiles = await getWeekFiles(week.id).catch(() => []);
+        await Promise.all(weekFiles.map((f) => deleteDownload(f.id, f.storage_path)));
+      }
+      const classDownloads = await getDownloads(id).catch(() => []);
+      await Promise.all(classDownloads.map((d) => deleteDownload(d.id, d.storage_path)));
+      await deleteItem(id);
+    },
+    'Delete this class page? Its weeks and downloads will be deleted too.'
+  );
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);

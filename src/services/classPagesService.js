@@ -199,12 +199,26 @@ export async function uploadDownload(classPageId, file, label, displayOrder, wee
     })
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    // The file uploaded fine but the row describing it didn't - clean it
+    // up rather than leaving it orphaned in the bucket forever. Best
+    // effort: if this itself fails, the original DB error is still what
+    // the caller needs to see.
+    await supabase.storage.from(BUCKET_NAME).remove([storagePath]).catch(() => {});
+    throw error;
+  }
   return data;
 }
 
 export async function deleteDownload(id, storagePath) {
-  await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+  // Delete the DB row first: if that fails, nothing has changed yet. The
+  // old order (storage first) could leave a row pointing at a now-404
+  // file if the DB delete then failed - this way the worst case is an
+  // orphaned file with no row, not a broken reference with no file.
   const { error } = await supabase.from('class_downloads_portal123').delete().eq('id', id);
   if (error) throw error;
+  if (storagePath) {
+    const { error: storageError } = await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+    if (storageError) console.error('Error removing storage file:', storageError);
+  }
 }

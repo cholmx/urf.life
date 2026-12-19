@@ -91,8 +91,13 @@ const ClassPageDetail = ({ classPage, onBack }) => {
     try {
       let audioUrl = existingAudio?.url || null;
       let audioStoragePath = existingAudio?.storagePath || null;
+      // Tracks only a file uploaded during THIS submit, so if the week
+      // save below fails, cleanup only removes what this attempt just
+      // added - never a pre-existing file that was already replaced.
+      let newlyUploadedPath = null;
       if (weekAudioFile) {
         const uploaded = await uploadWeekAudio(classPage.id, weekAudioFile);
+        newlyUploadedPath = uploaded.storagePath;
         if (existingAudio?.storagePath) await deleteWeekAudio(existingAudio.storagePath);
         audioUrl = uploaded.url;
         audioStoragePath = uploaded.storagePath;
@@ -110,10 +115,18 @@ const ClassPageDetail = ({ classPage, onBack }) => {
       }
 
       const fields = { title: weekForm.title, content: weekForm.content, videoUrl: weekForm.videoUrl, audioUrl, audioStoragePath };
-      if (editingWeekId) {
-        await updateWeek(editingWeekId, { title: fields.title, content: fields.content, video_url: fields.videoUrl || null, audio_url: fields.audioUrl, audio_storage_path: fields.audioStoragePath });
-      } else {
-        await createWeek(classPage.id, { weekNumber: nextWeekNumber, ...fields });
+      try {
+        if (editingWeekId) {
+          await updateWeek(editingWeekId, { title: fields.title, content: fields.content, video_url: fields.videoUrl || null, audio_url: fields.audioUrl, audio_storage_path: fields.audioStoragePath });
+        } else {
+          await createWeek(classPage.id, { weekNumber: nextWeekNumber, ...fields });
+        }
+      } catch (saveErr) {
+        // The audio file uploaded fine but the week row didn't save - clean
+        // up the orphaned upload rather than leaving it in the bucket with
+        // nothing in the DB ever referencing it.
+        if (newlyUploadedPath) await deleteWeekAudio(newlyUploadedPath).catch(() => {});
+        throw saveErr;
       }
       handleCancelWeek();
       await refetch();
