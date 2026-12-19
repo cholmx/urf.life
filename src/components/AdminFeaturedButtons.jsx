@@ -43,12 +43,18 @@ const AdminFeaturedButtons=()=> {
         // 'growth_campaign' is a reserved button_type (see growthCampaignButton
         // below and Home.jsx) - a button titled e.g. "Growth Campaign" would
         // otherwise normalize to the exact same slug and get silently treated
-        // as that special row instead of a real new button. Also reject a
-        // title that normalizes to the same slug as an existing button -
-        // button_type has no uniqueness constraint in the DB, so nothing else
-        // would catch that collision either.
+        // as that special row instead of a real new button. button_type also
+        // has a real UNIQUE constraint in the DB (the actual enforcement,
+        // catching a concurrent duplicate this in-memory check would miss -
+        // see the 23505 handling below), so this check is just for a fast,
+        // friendly error on the common case.
         if (autoType==='growth_campaign') {
           toast.error('That title is reserved for the Growth Campaign button above - please choose a different title.');
+          setSaving(false);
+          return;
+        }
+        if (!autoType) {
+          toast.error('Title must include at least one letter or number.');
           setSaving(false);
           return;
         }
@@ -76,7 +82,15 @@ const AdminFeaturedButtons=()=> {
       handleCancel();
     } catch (error) {
       console.error('Error saving button:',error);
-      toast.error('Error saving button. Please try again.');
+      if (error.code==='23505') {
+        // The in-memory duplicate check above can miss a concurrent
+        // submission (two tabs/admins saving the same title at once) -
+        // the DB's own UNIQUE constraint on button_type is what actually
+        // stops the second row, surfaced here as a friendly message.
+        toast.error('A button with that title already exists - please choose a different title.');
+      } else {
+        toast.error('Error saving button. Please try again.');
+      }
     } finally {
       setSaving(false);
     }

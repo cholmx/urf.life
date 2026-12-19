@@ -53,78 +53,88 @@ const ResourceBulkImport = ({ resources, categories, onImported, onCancel, onErr
       const failedTitles = [];
 
       for (const resource of parsedResources) {
-        let categoryId = null;
-        if (resource.category) {
-          let category = workingCategories.find(
-            c => c.name.toLowerCase() === resource.category.toLowerCase()
+        // One bad resource (a legacy row with a null amazon_link, an
+        // unexpected shape) used to throw here and abort every resource
+        // after it in the batch with no indication which ones had
+        // already succeeded - now it's just one more failedTitles entry
+        // and the loop moves on.
+        try {
+          let categoryId = null;
+          if (resource.category) {
+            let category = workingCategories.find(
+              c => c.name.toLowerCase() === resource.category.toLowerCase()
+            );
+
+            if (!category) {
+              const { data: newCategory, error: categoryError } = await supabase
+                .from('resource_categories_portal123')
+                .insert([{
+                  name: resource.category,
+                  description: `Books about ${resource.category.toLowerCase()}`,
+                  is_link_group: false
+                }])
+                .select()
+                .single();
+
+              if (categoryError) {
+                console.warn('Error creating category:', categoryError);
+              } else {
+                category = newCategory;
+                workingCategories.push(newCategory);
+              }
+            }
+
+            categoryId = category?.id || null;
+          }
+
+          const existingResource = workingResources.find(
+            r => r.title.toLowerCase() === resource.title.toLowerCase() &&
+              (r.author || '').toLowerCase() === (resource.author || '').toLowerCase()
           );
 
-          if (!category) {
-            const { data: newCategory, error: categoryError } = await supabase
-              .from('resource_categories_portal123')
-              .insert([{
-                name: resource.category,
-                description: `Books about ${resource.category.toLowerCase()}`,
-                is_link_group: false
-              }])
+          if (existingResource) {
+            const existingLinks = (existingResource.amazon_link || '').split('\n').filter(link => link.trim());
+            const newLinks = resource.links.filter(link => !existingLinks.includes(link));
+
+            if (newLinks.length > 0) {
+              const allLinks = [...existingLinks, ...newLinks].join('\n');
+              const { error: updateError } = await supabase
+                .from('resources_portal123')
+                .update({ amazon_link: allLinks })
+                .eq('id', existingResource.id);
+              if (updateError) {
+                console.warn(`Error updating resource "${resource.title}":`, updateError);
+                failedTitles.push(resource.title);
+              } else {
+                existingResource.amazon_link = allLinks;
+              }
+            }
+          } else {
+            const allLinks = resource.links.join('\n');
+            const resourceData = {
+              title: resource.title,
+              author: resource.author,
+              description: '',
+              amazon_link: allLinks,
+              category_id: categoryId
+            };
+
+            const { data: newResource, error: insertError } = await supabase
+              .from('resources_portal123')
+              .insert([resourceData])
               .select()
               .single();
 
-            if (categoryError) {
-              console.warn('Error creating category:', categoryError);
-            } else {
-              category = newCategory;
-              workingCategories.push(newCategory);
-            }
-          }
-
-          categoryId = category?.id || null;
-        }
-
-        const existingResource = workingResources.find(
-          r => r.title.toLowerCase() === resource.title.toLowerCase() &&
-            (r.author || '').toLowerCase() === (resource.author || '').toLowerCase()
-        );
-
-        if (existingResource) {
-          const existingLinks = existingResource.amazon_link.split('\n').filter(link => link.trim());
-          const newLinks = resource.links.filter(link => !existingLinks.includes(link));
-
-          if (newLinks.length > 0) {
-            const allLinks = [...existingLinks, ...newLinks].join('\n');
-            const { error: updateError } = await supabase
-              .from('resources_portal123')
-              .update({ amazon_link: allLinks })
-              .eq('id', existingResource.id);
-            if (updateError) {
-              console.warn(`Error updating resource "${resource.title}":`, updateError);
+            if (insertError) {
+              console.warn(`Error inserting resource "${resource.title}":`, insertError);
               failedTitles.push(resource.title);
             } else {
-              existingResource.amazon_link = allLinks;
+              workingResources.push(newResource);
             }
           }
-        } else {
-          const allLinks = resource.links.join('\n');
-          const resourceData = {
-            title: resource.title,
-            author: resource.author,
-            description: '',
-            amazon_link: allLinks,
-            category_id: categoryId
-          };
-
-          const { data: newResource, error: insertError } = await supabase
-            .from('resources_portal123')
-            .insert([resourceData])
-            .select()
-            .single();
-
-          if (insertError) {
-            console.warn(`Error inserting resource "${resource.title}":`, insertError);
-            failedTitles.push(resource.title);
-          } else {
-            workingResources.push(newResource);
-          }
+        } catch (itemErr) {
+          console.warn(`Error processing resource "${resource.title}":`, itemErr);
+          failedTitles.push(resource.title);
         }
       }
 

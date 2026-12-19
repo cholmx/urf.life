@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiSearch, FiInbox } from 'react-icons/fi';
@@ -14,20 +14,36 @@ const Search = () => {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [error, setError] = useState(false);
+  // Guards against a slower, earlier search's response landing after a
+  // faster, later one and overwriting it with stale results - only the
+  // most recently STARTED search's own response is ever applied.
+  const requestIdRef = useRef(0);
 
   const runSearch = useCallback(async (query) => {
+    const requestId = ++requestIdRef.current;
     if (!query.trim()) {
       setResults([]);
       setSearched(false);
+      setError(false);
       return;
     }
     setLoading(true);
+    setError(false);
     try {
       const data = await searchSite(query);
+      if (requestId !== requestIdRef.current) return;
       setResults(data);
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      console.error('Error searching site:', err);
+      setResults([]);
+      setError(true);
     } finally {
-      setLoading(false);
-      setSearched(true);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+        setSearched(true);
+      }
     }
   }, []);
 
@@ -98,7 +114,23 @@ const Search = () => {
           </div>
         )}
 
-        {!loading && searched && results.length === 0 && (
+        {!loading && searched && error && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="card-clay rounded-2xl shadow-modern p-16 text-center"
+          >
+            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-5">
+              <SafeIcon icon={FiInbox} className="h-9 w-9 text-primary" />
+            </div>
+            <h2 className="text-xl font-bold text-text-primary mb-2">Search Failed</h2>
+            <p className="text-text-light max-w-xs mx-auto">
+              Something went wrong running that search. Please try again.
+            </p>
+          </motion.div>
+        )}
+
+        {!loading && searched && !error && results.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

@@ -7,10 +7,9 @@ import SafeIcon from './SafeIcon';
 // mirrors Home.jsx's own primary/quick-link buttons, minus the ones that
 // only show there when there's actually content behind them (Events)
 // since this nav has no way to check that without a query on every
-// single page load. Classes is the one exception - Home.jsx's "Upcoming
-// Classes" grid button links to /class-registration unconditionally
-// (that page has its own "No Classes Available" empty state), so it's
-// safe to always link to here too.
+// single page load. Classes is the one exception - it always links to
+// /class-registration here, since that page has its own "No Classes
+// Available" empty state rather than needing this nav to check first.
 const NAV_LINKS = [
   { title: 'The Happenings', icon: FiMail, path: '/announcements' },
   { title: 'Calendar', icon: FiCalendar, path: '/calendar' },
