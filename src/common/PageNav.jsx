@@ -14,7 +14,7 @@ import SafeIcon from './SafeIcon';
 const NAV_LINKS = [
   { title: 'The Happenings', icon: FiMail, path: '/announcements' },
   { title: 'Calendar', icon: FiCalendar, path: '/calendar' },
-  { title: 'Upcoming Classes', icon: FiBook, path: '/class-registration' },
+  { title: 'Classes', icon: FiBook, path: '/class-registration' },
   { title: 'Sermon Blog', icon: FiFileText, path: '/sermon-blog' },
   { title: 'Shine Podcast', icon: FiMic, path: '/shine-podcast' },
   { title: 'Sermon Podcast', icon: FiHeadphones, path: '/sermon-podcast' },

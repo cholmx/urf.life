@@ -21,6 +21,11 @@ export interface Announcement {
   scope: 'whole_church' | 'ministry' | 'informational';
   happening_type: HappeningType;
   link: string;
+  // A Class-type announcement's optional link to one of the multi-week
+  // Class Pages (class_pages_portal123) - shown as a "View Class
+  // Content" link alongside the Register Here/Add to Calendar buttons
+  // on the public Classes page. Null for every other happening_type.
+  class_page_id: string | null;
   event_date: string | null;
   event_dates: string[];
   event_time: string;

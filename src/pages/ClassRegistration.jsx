@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useNavigate} from 'react-router-dom';
 import {motion} from 'framer-motion';
 import { FiBookOpen, FiExternalLink } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
@@ -12,9 +12,12 @@ import {plainTextToHtml} from '../lib/textToHtml';
 import {formatDate,formatTime,getTodayDateString} from '../utils/dateFormat';
 import AddToCalendarButton from '../components/AddToCalendarButton';
 import {isClassListingActive} from '../staffComms/lib/helpers';
+import {getClassPages} from '../services/classPagesService';
 
 const ClassRegistration=()=> {
+  const navigate=useNavigate();
   const [classes,setClasses]=useState([]);
+  const [classPagesById,setClassPagesById]=useState({});
   const [loading,setLoading]=useState(true);
 
   useEffect(()=> {
@@ -26,14 +29,22 @@ const ClassRegistration=()=> {
       // Classes are now managed in the Communication Organizer (Type: Class)
       // rather than a dedicated admin panel - this reads the same unified,
       // published-only table the Organizer and public Calendar use.
-      const {data,error}=await supabase
-        .from('staff_announcements_portal123')
-        .select('*')
-        .eq('happening_type','class')
-        .eq('is_published',true)
-        .order('event_date',{ascending: true,nullsFirst: false});
+      const [{data,error},classPages]=await Promise.all([
+        supabase
+          .from('staff_announcements_portal123')
+          .select('*')
+          .eq('happening_type','class')
+          .eq('is_published',true)
+          .order('event_date',{ascending: true,nullsFirst: false}),
+        // A class item's optional link to a multi-week Class Page (set in
+        // the Organizer's "Class Content Page" dropdown) - looked up here
+        // by id so the card below can show a "View Class Content" link
+        // alongside Register Here/Add to Calendar.
+        getClassPages().catch(()=> []),
+      ]);
 
       if (error) throw error;
+      setClassPagesById(Object.fromEntries(classPages.map(p=> [p.id,p])));
       // Keep a class listed until a week after it starts (not its whole
       // multi-week run) - late signers still see it, but it drops off once
       // that grace window passes instead of staying up indefinitely.
@@ -131,6 +142,14 @@ const ClassRegistration=()=> {
                       icon={FiExternalLink}
                     >
                       Register Here
+                    </StandardButton>
+                  )}
+                  {classPagesById[classItem.class_page_id] && (
+                    <StandardButton
+                      onClick={() => navigate(`/classes/${classPagesById[classItem.class_page_id].slug}`)}
+                      icon={FiBookOpen}
+                    >
+                      View Class Content
                     </StandardButton>
                   )}
                   <AddToCalendarButton

@@ -48,6 +48,7 @@ export function useHappeningsData(enabled: boolean, onNavigateToManage?: () => v
       scope: f.scope,
       happening_type: f.happening_type || 'announcement',
       link: f.link || '',
+      class_page_id: f.class_page_id || null,
       event_date: f.event_date || null,
       event_time: f.event_time || null,
       end_time: f.end_time || '',

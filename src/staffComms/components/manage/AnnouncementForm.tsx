@@ -14,6 +14,7 @@ import {
 import { getNextOccurrenceDate } from '../../lib/calendar-grid';
 import { AIWriteButton } from './AIWriteButton';
 import { useAnnouncementAI } from '../../hooks/useAnnouncementAI';
+import { getClassPages } from '../../../services/classPagesService';
 import type { Announcement, RecurrenceType } from '../../types';
 
 type WeekPosition = 'first' | 'second' | 'third' | 'fourth' | 'last';
@@ -168,6 +169,10 @@ export function AnnouncementForm({ announcement, initialOverrides, today, onSave
   const [timingExpanded, setTimingExpanded] = useState(
     () => !!(announcement?.event_date || (announcement?.recurrence_type && announcement.recurrence_type !== 'one_time'))
   );
+  const [classPages, setClassPages] = useState<{ id: string; title: string }[]>([]);
+  useEffect(() => {
+    getClassPages().then(setClassPages).catch(() => setClassPages([]));
+  }, []);
 
   // The weekday name to feed computeRecurrenceLabel: weekly/biweekly always
   // repeat on a weekday, monthly only does when in weekday-position mode.
@@ -566,6 +571,21 @@ export function AnnouncementForm({ announcement, initialOverrides, today, onSave
                 <label style={labelBase}>Registration Link <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
                 <input type="url" style={fieldInput} value={f.link} onChange={e => set('link', e.target.value)} placeholder="https://example.com/register" />
               </div>
+              {f.happening_type === 'class' && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={labelBase}>Class Content Page <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
+                  <select
+                    style={fieldInput}
+                    value={f.class_page_id || ''}
+                    onChange={e => set('class_page_id', e.target.value || null)}
+                  >
+                    <option value="">None</option>
+                    {classPages.map(cp => (
+                      <option key={cp.id} value={cp.id}>{cp.title}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label style={labelBase}>Contact Name</label>
                 <input style={fieldInput} value={f.contact_name} onChange={e => set('contact_name', e.target.value)} placeholder="Optional" />

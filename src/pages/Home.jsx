@@ -87,7 +87,7 @@ const Home=()=> {
     // one always shows - with nothing upcoming, /class-registration itself
     // says so ("No Classes Available... Check back soon") rather than the
     // button disappearing entirely.
-    {title: 'Upcoming Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true},
+    {title: 'Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true},
     {title: 'Sermon Podcast',description: 'Listen to recordings',icon: FiHeadphones,path: '/sermon-podcast',isInternal: true},
     {title: 'Give',description: 'Support our ministry',icon: FiCreditCard,path: 'https://onrealm.org/urfellowship/-/form/give/now',isInternal: false},
     {title: 'Table Group Sign-Up',description: 'Join a small group',icon: FiUsers,path: '/table-group-signup',isInternal: true},

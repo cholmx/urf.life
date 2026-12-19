@@ -46,6 +46,7 @@ export const DEFAULT_ANNOUNCEMENT = {
   scope: 'ministry' as const,
   happening_type: 'announcement' as const,
   link: '',
+  class_page_id: null as string | null,
   event_date: null as string | null,
   event_dates: [] as string[],
   event_time: '',
