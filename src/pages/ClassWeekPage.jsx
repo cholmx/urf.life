@@ -8,7 +8,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import NotFound from './NotFound';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { plainTextToHtml } from '../lib/textToHtml';
-import { getYouTubeEmbedUrl } from '../utils/youtube';
+import { getVideoEmbedUrl } from '../utils/videoEmbed';
 import { getClassPageBySlug, getWeekByNumber } from '../services/classPagesService';
 
 const ClassWeekPage = () => {
@@ -82,7 +82,7 @@ const ClassWeekPage = () => {
             {week.video_url && (
               <div className="aspect-video bg-gray-200 rounded-lg overflow-hidden mb-6">
                 <iframe
-                  src={getYouTubeEmbedUrl(week.video_url)}
+                  src={getVideoEmbedUrl(week.video_url)}
                   title={week.title}
                   className="w-full h-full"
                   frameBorder="0"

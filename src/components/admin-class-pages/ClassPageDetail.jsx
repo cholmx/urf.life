@@ -28,6 +28,7 @@ const ClassPageDetail = ({ classPage, onBack }) => {
   // file, or cleared outright.
   const [existingAudio, setExistingAudio] = useState(null);
   const [weekAudioFile, setWeekAudioFile] = useState(null);
+  const [weekAudioUrl, setWeekAudioUrl] = useState('');
   const [removeAudio, setRemoveAudio] = useState(false);
 
   const [downloadLabel, setDownloadLabel] = useState('');
@@ -76,8 +77,15 @@ const ClassPageDetail = ({ classPage, onBack }) => {
         if (existingAudio?.storagePath) await deleteWeekAudio(existingAudio.storagePath);
         audioUrl = uploaded.url;
         audioStoragePath = uploaded.storagePath;
+      } else if (weekAudioUrl.trim()) {
+        // A pasted link (e.g. a pCloud direct link) replaces whatever was
+        // there, including an uploaded file - no storage_path for a link
+        // since nothing of ours is hosting it.
+        if (existingAudio?.storagePath) await deleteWeekAudio(existingAudio.storagePath);
+        audioUrl = weekAudioUrl.trim();
+        audioStoragePath = null;
       } else if (removeAudio && existingAudio) {
-        await deleteWeekAudio(existingAudio.storagePath);
+        if (existingAudio.storagePath) await deleteWeekAudio(existingAudio.storagePath);
         audioUrl = null;
         audioStoragePath = null;
       }
@@ -102,6 +110,7 @@ const ClassPageDetail = ({ classPage, onBack }) => {
     setWeekForm({ title: week.title, content: week.content || '', videoUrl: week.video_url || '' });
     setExistingAudio(week.audio_url ? { url: week.audio_url, storagePath: week.audio_storage_path } : null);
     setWeekAudioFile(null);
+    setWeekAudioUrl('');
     setRemoveAudio(false);
     setEditingWeekId(week.id);
     setShowWeekForm(true);
@@ -111,6 +120,7 @@ const ClassPageDetail = ({ classPage, onBack }) => {
     setWeekForm(emptyWeekForm);
     setExistingAudio(null);
     setWeekAudioFile(null);
+    setWeekAudioUrl('');
     setRemoveAudio(false);
     setEditingWeekId(null);
     setShowWeekForm(false);
@@ -209,18 +219,21 @@ const ClassPageDetail = ({ classPage, onBack }) => {
                   />
                 </div>
                 <div>
-                  <label className="admin-label">Video <span className="text-text-light font-normal">(optional - YouTube link)</span></label>
-                  <input
-                    type="url"
+                  <label className="admin-label">Video <span className="text-text-light font-normal">(optional - a YouTube link, or paste pCloud's own "Embed" code)</span></label>
+                  <textarea
                     value={weekForm.videoUrl}
                     onChange={(e) => setWeekForm({ ...weekForm, videoUrl: e.target.value })}
                     className="admin-input"
-                    placeholder="https://www.youtube.com/watch?v=..."
+                    rows={2}
+                    placeholder="https://www.youtube.com/watch?v=... or an <iframe> embed code"
                   />
+                  <p className="text-xs text-text-light mt-1">
+                    For pCloud: share the video from your Public Folder, choose "Embed" (not "Get Link"), and paste the whole code it gives you here.
+                  </p>
                 </div>
                 <div>
                   <label className="admin-label">Audio <span className="text-text-light font-normal">(optional)</span></label>
-                  {existingAudio && !removeAudio && !weekAudioFile && (
+                  {existingAudio && !removeAudio && !weekAudioFile && !weekAudioUrl.trim() && (
                     <div className="flex items-center gap-3 mb-2">
                       <audio controls src={existingAudio.url} className="h-10" />
                       <button type="button" onClick={() => setRemoveAudio(true)} className="text-sm text-red-500 hover:underline flex-shrink-0">
@@ -233,6 +246,14 @@ const ClassPageDetail = ({ classPage, onBack }) => {
                     accept="audio/*"
                     onChange={(e) => { setWeekAudioFile(e.target.files?.[0] || null); setRemoveAudio(false); }}
                     className="admin-input"
+                  />
+                  <p className="text-xs text-text-light mt-2 mb-1">Or paste a direct link instead of uploading (e.g. a pCloud direct link) - a link skips the upload entirely.</p>
+                  <input
+                    type="url"
+                    value={weekAudioUrl}
+                    onChange={(e) => { setWeekAudioUrl(e.target.value); setRemoveAudio(false); }}
+                    className="admin-input"
+                    placeholder="https://..."
                   />
                 </div>
                 <div className="flex space-x-4">
