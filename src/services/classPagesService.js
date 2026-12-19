@@ -144,21 +144,41 @@ export async function deleteWeek(id) {
   if (error) throw error;
 }
 
+// Class-level downloads only (shown on the class's own main page) - a
+// week's own files (see getWeekFiles) live in this same table but are
+// excluded here via week_id being null, the same way they're excluded
+// from the class main page's own Downloads section.
 export async function getDownloads(classPageId) {
   const { data, error } = await supabase
     .from('class_downloads_portal123')
     .select('*')
     .eq('class_page_id', classPageId)
+    .is('week_id', null)
     .order('display_order', { ascending: true })
     .order('created_at', { ascending: true });
   if (error) throw error;
   return data;
 }
 
-export async function uploadDownload(classPageId, file, label, displayOrder) {
+export async function getWeekFiles(weekId) {
+  const { data, error } = await supabase
+    .from('class_downloads_portal123')
+    .select('*')
+    .eq('week_id', weekId)
+    .order('display_order', { ascending: true })
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
+// weekId is optional - omitted (or null), this is a class-level download;
+// set, it belongs to that one week instead (see getWeekFiles above).
+export async function uploadDownload(classPageId, file, label, displayOrder, weekId = null) {
   const fileExt = file.name.split('.').pop();
   const fileName = `${Date.now()}-${crypto.randomUUID()}.${fileExt}`;
-  const storagePath = `${classPageId}/${fileName}`;
+  const storagePath = weekId
+    ? `${classPageId}/weeks/${weekId}/${fileName}`
+    : `${classPageId}/${fileName}`;
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_NAME)
@@ -171,6 +191,7 @@ export async function uploadDownload(classPageId, file, label, displayOrder) {
     .from('class_downloads_portal123')
     .insert({
       class_page_id: classPageId,
+      week_id: weekId,
       label: label || file.name,
       file_url: publicUrl,
       storage_path: storagePath,

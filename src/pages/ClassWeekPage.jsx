@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiArrowLeft } from 'react-icons/fi';
+import { FiArrowLeft, FiFile } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
 import PageNav from '../common/PageNav';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -9,12 +9,13 @@ import NotFound from './NotFound';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { plainTextToHtml } from '../lib/textToHtml';
 import { getVideoEmbedUrl } from '../utils/videoEmbed';
-import { getClassPageBySlug, getWeekByNumber } from '../services/classPagesService';
+import { getClassPageBySlug, getWeekByNumber, getWeekFiles } from '../services/classPagesService';
 
 const ClassWeekPage = () => {
   const { slug, weekNumber } = useParams();
   const [classPage, setClassPage] = useState(null);
   const [week, setWeek] = useState(null);
+  const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -32,9 +33,11 @@ const ClassWeekPage = () => {
           if (!cancelled) setNotFound(true);
           return;
         }
+        const weekFiles = await getWeekFiles(weekRow.id).catch(() => []);
         if (cancelled) return;
         setClassPage(page);
         setWeek(weekRow);
+        setFiles(weekFiles);
       } catch (error) {
         console.error('Error loading class week:', error);
         if (!cancelled) setNotFound(true);
@@ -101,6 +104,26 @@ const ClassWeekPage = () => {
                 className="text-text-primary prose prose-sm max-w-none rendered-content"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(plainTextToHtml(week.content)) }}
               />
+            )}
+
+            {files.length > 0 && (
+              <div className="mt-6 pt-6 border-t border-accent">
+                <h2 className="text-lg font-extrabold text-text-primary mb-3">Files</h2>
+                <div className="flex flex-col gap-2">
+                  {files.map((f) => (
+                    <a
+                      key={f.id}
+                      href={f.file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-primary hover:underline"
+                    >
+                      <SafeIcon icon={FiFile} className="h-4 w-4 flex-shrink-0" />
+                      <span>{f.label}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         </motion.div>

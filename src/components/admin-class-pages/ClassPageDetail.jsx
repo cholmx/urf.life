@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FiArrowLeft, FiPlus, FiEdit, FiTrash2, FiSave, FiX, FiUpload, FiFile, FiExternalLink, FiMusic, FiVideo, FiFileText } from 'react-icons/fi';
 import SafeIcon from '../../common/SafeIcon';
 import { SkeletonBox } from '../LoadingSkeletons';
@@ -6,7 +6,7 @@ import { useToast } from '../../hooks/useToast';
 import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import {
   getWeeks, createWeek, updateWeek, deleteWeek,
-  getDownloads, uploadDownload, deleteDownload,
+  getDownloads, uploadDownload, deleteDownload, getWeekFiles,
   uploadWeekAudio, deleteWeekAudio,
 } from '../../services/classPagesService';
 
@@ -35,10 +35,25 @@ const ClassPageDetail = ({ classPage, onBack }) => {
   const [downloadFile, setDownloadFile] = useState(null);
   const [uploadingDownload, setUploadingDownload] = useState(false);
 
+  // The currently-edited week's own files - only fetched/shown once a
+  // week actually exists (editingWeekId set), since a file has to attach
+  // to a real week_id. A brand-new, not-yet-saved week has nowhere to
+  // attach one yet.
+  const [weekFiles, setWeekFiles] = useState([]);
+  const [weekFileLabel, setWeekFileLabel] = useState('');
+  const [weekFile, setWeekFile] = useState(null);
+  const [uploadingWeekFile, setUploadingWeekFile] = useState(false);
+  const weekFileInputRef = useRef(null);
+
   const confirmDeleteWeek = useConfirmDelete(
     async (id) => {
       const week = weeks.find((w) => w.id === id);
       if (week?.audio_storage_path) await deleteWeekAudio(week.audio_storage_path);
+      // The DB rows cascade-delete with the week, but the actual files in
+      // storage don't clean themselves up - remove those first or they'd
+      // sit orphaned in the bucket forever.
+      const files = await getWeekFiles(id).catch(() => []);
+      await Promise.all(files.map((f) => deleteDownload(f.id, f.storage_path)));
       await deleteWeek(id);
     },
     'Delete this week? Its content will be gone.'
@@ -46,6 +61,10 @@ const ClassPageDetail = ({ classPage, onBack }) => {
   const confirmDeleteDownload = useConfirmDelete(
     (id) => deleteDownload(id, downloads.find((d) => d.id === id)?.storage_path),
     'Delete this download?'
+  );
+  const confirmDeleteWeekFile = useConfirmDelete(
+    (id) => deleteDownload(id, weekFiles.find((f) => f.id === id)?.storage_path),
+    'Delete this file?'
   );
 
   const refetch = useCallback(async () => {
@@ -106,7 +125,7 @@ const ClassPageDetail = ({ classPage, onBack }) => {
     }
   };
 
-  const handleEditWeek = (week) => {
+  const handleEditWeek = async (week) => {
     setWeekForm({ title: week.title, content: week.content || '', videoUrl: week.video_url || '' });
     setExistingAudio(week.audio_url ? { url: week.audio_url, storagePath: week.audio_storage_path } : null);
     setWeekAudioFile(null);
@@ -114,7 +133,39 @@ const ClassPageDetail = ({ classPage, onBack }) => {
     setRemoveAudio(false);
     setEditingWeekId(week.id);
     setShowWeekForm(true);
+    setWeekFiles(await getWeekFiles(week.id).catch(() => []));
   };
+
+  const refetchWeekFiles = useCallback(async () => {
+    if (!editingWeekId) return;
+    setWeekFiles(await getWeekFiles(editingWeekId).catch(() => []));
+  }, [editingWeekId]);
+
+  const handleUploadWeekFile = async (e) => {
+    e.preventDefault();
+    if (!weekFile) {
+      toast.error('Choose a file first.');
+      return;
+    }
+    setUploadingWeekFile(true);
+    try {
+      await uploadDownload(classPage.id, weekFile, weekFileLabel.trim() || weekFile.name, weekFiles.length, editingWeekId);
+      setWeekFileLabel('');
+      setWeekFile(null);
+      if (weekFileInputRef.current) weekFileInputRef.current.value = '';
+      await refetchWeekFiles();
+    } catch (err) {
+      console.error('Error uploading week file:', err);
+      toast.error('Error uploading file. Please try again.');
+    } finally {
+      setUploadingWeekFile(false);
+    }
+  };
+
+  const handleDeleteWeekFile = (id) => confirmDeleteWeekFile(id, {
+    onSuccess: refetchWeekFiles,
+    onError: () => toast.error('Error deleting file. Please try again.'),
+  });
 
   const handleCancelWeek = () => {
     setWeekForm(emptyWeekForm);
@@ -124,6 +175,9 @@ const ClassPageDetail = ({ classPage, onBack }) => {
     setRemoveAudio(false);
     setEditingWeekId(null);
     setShowWeekForm(false);
+    setWeekFiles([]);
+    setWeekFileLabel('');
+    setWeekFile(null);
   };
 
   const handleDeleteWeek = (id) => confirmDeleteWeek(id, {
@@ -256,6 +310,57 @@ const ClassPageDetail = ({ classPage, onBack }) => {
                     placeholder="https://..."
                   />
                 </div>
+
+                <div className="border-t border-accent pt-4">
+                  <label className="admin-label">Files <span className="text-text-light font-normal">(optional - worksheets, handouts, etc. for this week)</span></label>
+                  {editingWeekId ? (
+                    <div className="space-y-3">
+                      {weekFiles.length > 0 && (
+                        <div className="divide-y divide-accent">
+                          {weekFiles.map((f) => (
+                            <div key={f.id} className="py-2 flex justify-between items-center">
+                              <a href={f.file_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline inline-flex items-center gap-2">
+                                <SafeIcon icon={FiFile} className="h-4 w-4" />
+                                {f.label}
+                              </a>
+                              <button type="button" onClick={() => handleDeleteWeekFile(f.id)} className="admin-btn-danger">
+                                <SafeIcon icon={FiTrash2} className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-end gap-3">
+                        <div className="flex-1 min-w-[180px]">
+                          <label className="admin-label">Label</label>
+                          <input
+                            type="text"
+                            value={weekFileLabel}
+                            onChange={(e) => setWeekFileLabel(e.target.value)}
+                            className="admin-input"
+                            placeholder="Discussion Guide"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-[180px]">
+                          <label className="admin-label">File</label>
+                          <input
+                            type="file"
+                            ref={weekFileInputRef}
+                            onChange={(e) => setWeekFile(e.target.files?.[0] || null)}
+                            className="admin-input"
+                          />
+                        </div>
+                        <button type="button" onClick={handleUploadWeekFile} disabled={uploadingWeekFile} className="admin-btn-primary flex-shrink-0">
+                          <SafeIcon icon={FiUpload} className="h-4 w-4" />
+                          <span>{uploadingWeekFile ? 'Uploading...' : 'Upload'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-text-light">Save this week first, then edit it to attach files.</p>
+                  )}
+                </div>
+
                 <div className="flex space-x-4">
                   <button type="submit" disabled={savingWeek} className="admin-btn-primary">
                     <SafeIcon icon={FiSave} className="h-4 w-4" />
