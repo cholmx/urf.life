@@ -86,7 +86,7 @@ export function StageTab({ announcements, today, onError }: StageTabProps) {
   const saveScript = async (content: string) => {
     await supabase.from('staff_generated_scripts_portal123').upsert(
       { type: 'stage', week_date: sundayKey, content },
-      { onConflict: 'type,week_date,user_id' },
+      { onConflict: 'type,week_date' },
     );
   };
 

@@ -72,7 +72,7 @@ export function HappeningsTab({ announcements, today }: HappeningsTabProps) {
     try {
       await supabase.from('staff_generated_scripts_portal123').upsert(
         { type: 'happenings', week_date: weekStartDate, content: note },
-        { onConflict: 'type,week_date,user_id' },
+        { onConflict: 'type,week_date' },
       );
       setDirty(false);
     } finally {
