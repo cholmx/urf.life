@@ -44,26 +44,21 @@ const DevotionalBulkImport = ({ onImported, onCancel, onError }) => {
         return;
       }
 
-      const { error: deleteError } = await supabase
-        .from('daily_devotionals_portal123')
-        .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+      // replace_daily_devotionals runs the clear-then-insert inside one
+      // Postgres transaction (a single RPC call) - if the insert fails for
+      // any reason (a bad row, a dropped connection), the whole thing
+      // rolls back, including the delete, so the table is never left
+      // empty by a partial failure the way two separate client calls
+      // could leave it.
+      const { data: insertedCount, error: importError } = await supabase.rpc(
+        'replace_daily_devotionals',
+        { entries: parsedEntries }
+      );
 
-      // Stop rather than continuing to insert on top of a failed clear -
-      // that would silently leave old and new devotionals mixed together
-      // with no indication anything went wrong.
-      if (deleteError) {
-        throw new Error('Could not clear existing devotionals before import: ' + deleteError.message);
-      }
-
-      const { error: insertError } = await supabase
-        .from('daily_devotionals_portal123')
-        .insert(parsedEntries);
-
-      if (insertError) throw insertError;
+      if (importError) throw importError;
 
       setImportText('');
-      onImported(`Successfully uploaded ${parsedEntries.length} devotionals!`);
+      onImported(`Successfully uploaded ${insertedCount} devotionals!`);
     } catch (err) {
       console.error('Error importing devotionals:', err);
       onError('Error importing devotionals: ' + err.message);
