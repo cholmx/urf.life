@@ -83,11 +83,7 @@ const Home=()=> {
     {title: 'The Happenings',description: 'This week’s update',icon: FiMail,path: '/announcements',isInternal: true},
     {title: 'Sermon Blog',description: 'Weekly sermons',icon: FiFileText,path: '/sermon-blog',isInternal: true},
     {title: 'Shine Podcast',description: 'Latest episodes',icon: FiMic,path: '/shine-podcast',isInternal: true},
-    // Unlike the featured Classes button below (gated on hasClasses), this
-    // one always shows - with nothing upcoming, /class-registration itself
-    // says so ("No Classes Available... Check back soon") rather than the
-    // button disappearing entirely.
-    {title: 'Classes',description: 'Classes happening soon',icon: FiBookOpen,path: '/class-registration',isInternal: true},
+    {title: 'Calendar',description: 'Church events and happenings',icon: FiCalendar,path: '/calendar',isInternal: true},
     {title: 'Sermon Podcast',description: 'Listen to recordings',icon: FiHeadphones,path: '/sermon-podcast',isInternal: true},
     {title: 'Give',description: 'Support our ministry',icon: FiCreditCard,path: 'https://onrealm.org/urfellowship/-/form/give/now',isInternal: false},
     {title: 'Table Group Sign-Up',description: 'Join a small group',icon: FiUsers,path: '/table-group-signup',isInternal: true},
@@ -97,7 +93,6 @@ const Home=()=> {
 
   const quickLinks=[
     {title: 'Contact',icon: FiMail,path: '/contact',isInternal: true},
-    {title: 'Calendar',icon: FiCalendar,path: '/calendar',isInternal: true},
     ...(hasResources ? [{title: 'Resources',icon: FiBookOpen,path: '/resources',isInternal: true}] : []),
     {title: 'Realm',icon: FiLogIn,path: 'https://onrealm.org/urfellowship/'},
     {title: 'Website',icon: FiGlobe,path: 'https://urfellowship.com'}
