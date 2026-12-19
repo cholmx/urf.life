@@ -686,6 +686,32 @@ function SlideMakerInner({announcements, today, onToggleSlideMade}) {
     return () => { isMountedRef.current = false; };
   }, []);
 
+  // Once an item leaves the queue (marked made, or no longer eligible),
+  // its cached preview and the three refs alongside it were never cleaned
+  // up - full-resolution data URLs accumulating in state indefinitely over
+  // a long admin session processing many announcements. Prune anything
+  // not in the current queue every time it changes.
+  useEffect(() => {
+    const currentIds = new Set(queueItems.map(a => a.id));
+    setQueuePreviews(prev => {
+      const next = {};
+      let changed = false;
+      for (const id of Object.keys(prev)) {
+        if (currentIds.has(id)) {
+          next[id] = prev[id];
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+    for (const ref of [queuePreviewOverlayRef, queuePreviewEntryRef, queuePreviewAutoRef]) {
+      for (const id of Object.keys(ref.current)) {
+        if (!currentIds.has(id)) delete ref.current[id];
+      }
+    }
+  }, [queueItems]);
+
   useEffect(() => {
     // Wait for every library's first fetch to settle - see
     // librariesLoaded above - so a queue item never gets generated off

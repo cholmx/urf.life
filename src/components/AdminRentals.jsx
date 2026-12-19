@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { FiCalendar, FiUser, FiMail, FiPhone, FiDollarSign, FiMapPin, FiChevronDown, FiChevronUp, FiTrash2, FiSave, FiInbox, FiHome, FiPrinter, FiArchive, FiRotateCcw, FiAlertTriangle, FiSend } from 'react-icons/fi';
 import SafeIcon from '../common/SafeIcon';
 import supabase from '../lib/supabase';
@@ -505,6 +505,18 @@ const AdminRentals = () => {
   const past = items.filter((r) => r.event_date < today).sort((a, b) => b.event_date.localeCompare(a.event_date));
   const visible = showPast ? past : upcoming;
 
+  // findRoomConflicts is itself O(items) per rental - called once per row
+  // on every render (editing a note, toggling archive on an unrelated
+  // rental) was O(items^2) work repeated for no reason. Memoized so it
+  // only recomputes when the underlying rental list actually changes.
+  const conflictsById = useMemo(() => {
+    const map = new Map();
+    for (const r of items) {
+      map.set(r.id, findRoomConflicts(r, items));
+    }
+    return map;
+  }, [items]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -534,7 +546,7 @@ const AdminRentals = () => {
         ) : (
           <div className="space-y-3">
             {visible.map((r) => (
-              <RentalCard key={r.id} r={r} conflicts={findRoomConflicts(r, items)} onDelete={handleDelete} onToggleArchive={handleToggleArchive} onSaveNotes={handleSaveNotes} onResendEmail={handleResendEmail} />
+              <RentalCard key={r.id} r={r} conflicts={conflictsById.get(r.id) || []} onDelete={handleDelete} onToggleArchive={handleToggleArchive} onSaveNotes={handleSaveNotes} onResendEmail={handleResendEmail} />
             ))}
           </div>
         )}
