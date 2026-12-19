@@ -104,9 +104,14 @@ export function ManageTab({ announcements, today, onSave, onDelete, onTogglePubl
         today={today}
         onSave={async (f) => {
           const saved = await onSave(f);
+          // handleSave returns null on failure (and already shows its own
+          // error toast) - closing the editor anyway would silently throw
+          // away everything just typed/AI-generated with only that toast
+          // as evidence something went wrong. Only close on a real success.
+          if (!saved) return;
           setEditing(null);
           setCopySource(null);
-          if (saved && (saved.show_on_slides || saved.show_in_happenings || saved.signup_mode === 'sheet')) {
+          if (saved.show_on_slides || saved.show_in_happenings || saved.signup_mode === 'sheet') {
             setJustSaved(saved);
           }
         }}
