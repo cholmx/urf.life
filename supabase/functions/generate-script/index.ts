@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { z } from "npm:zod";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -59,6 +60,35 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    // verify_jwt = true (config.toml) only confirms the Authorization header
+    // is a validly-signed project JWT - the public anon key itself satisfies
+    // that, so it doesn't actually tell a real logged-in staff member apart
+    // from anyone who opened devtools. Same two-check shape as
+    // supabase/functions/invite-staff: this function also confirms the JWT
+    // resolves to a real authenticated user before spending any AI budget.
+    // Both callers on the client side (callAI / generateStageScript in
+    // src/staffComms/lib/ai.ts) now send the current staff session's own
+    // access token here instead of the anon key.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const jwt = authHeader.replace(/^Bearer\s+/i, "");
+    if (!jwt) {
+      return new Response(
+        JSON.stringify({ error: "Not signed in." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(jwt);
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Not signed in." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!apiKey) {
       return new Response(
