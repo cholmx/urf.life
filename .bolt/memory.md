@@ -12,24 +12,25 @@
 
 ## Visual design & UX direction
 
-- Inferred palette from email shell: #F4F1E8 cream, #83A682 green, #1E1E21 text, #6B6B6B secondary, #E5E5E5 dividers; serif body (Georgia), uppercase letter-spaced eyebrow headings.
+- Inferred palette: #F4F1E8 cream, #83A682 green, #1E1E21 text, #6B6B6B secondary, #E5E5E5 dividers; serif body (Georgia), uppercase letter-spaced eyebrow headings.
 - Email pattern: centered 640px white card on cream page, summary-table detail rows, HTML-escaped user input.
 - Slide Maker: color-block layouts (Inset, Ribbon, Bento, etc.) use per-background accent colors; staff manage via Palette tab.
-- Site-wide banner feature: staff compose message + optional link in admin, toggle visibility; hidden by default.
+- Site-wide banner: staff compose message + optional link in admin, toggle visibility; hidden by default.
 
 ## Decisions, constraints & rationale
 
 - Framework: Vite + React.
 - Edge functions use Resend for email; `RESEND_API_KEY` / `RESEND_FROM_EMAIL` set at project level (shared across functions).
-- `send-form-email` (JWT verify off, anonymous visitors): recipients read from `form_notification_settings_portal123` table (`notification_email`), supports comma-separated list, falls back to info@urfellowship.com only if row missing/empty. Handles formType: contact, realm, table_group (400 otherwise). Subjects sanitized; body HTML-escaped.
+- `send-form-email` (JWT verify off, anonymous visitors): recipients read from `form_notification_settings_portal123` table (`notification_email`), comma-separated list supported, falls back to info@urfellowship.com only if row missing/empty. Handles formType: contact, realm, table_group (400 otherwise). Subjects sanitized; body HTML-escaped.
 - `send-rental-email` separate (renter + configurable staff address). `invite-staff` requires sign-in; `admin-bootstrap` does not.
-- Security pattern: DB functions run elevated internally but executable only by authenticated staff; public visitor role is strictly read-only — DB default behavior grants broad write access to public, so explicit tightening grants are added to every new table.
-- Class Pages feature (migration `20261218120000_create_class_pages_tables.sql`): three tables (classes with staff-chosen slug, weeks, downloadable files) plus a public storage bucket for curriculum files. Unlisted classes still viewable by anyone with the link. Cascading deletes (class → weeks/files). Timestamps track last edits. Added extra grant: staff can update (reorder) download files.
-- Applied migrations: slide background accent colors, site banner table (public read-only, staff-only write), class pages tables.
+- Security pattern: DB functions run elevated internally but executable only by authenticated staff; public visitor role strictly read-only — explicit tightening grants added to every new table (DB defaults grant broad public write).
+- Class Pages (migration `20261218120000`): tables for classes (staff-chosen slug), weeks, downloadable files + public storage bucket. Unlisted classes viewable by link. Cascading deletes (class → weeks/files). Staff can reorder download files.
+- Migration `20261220100000_add_week_level_files.sql`: download files can attach to a specific week (e.g., per-week worksheet) instead of only class-level; unattached files still show on class main page unchanged; week deletion cascades to its files; access rules unchanged (public read, staff write).
+- Applied migrations: slide background accent colors, site banner table, class pages tables, week-level files.
 - Apply pending migrations before investigating missing functions.
 - Public DB functions include: `ai_tag_untagged_sermons`, `import_youtube_videos`, `parse_sermon_title`, `request_youtube_feed_check`, `sermon_text_to_paragraphs`, `split_sermon_description`, staff_comms/staff_slide timestamp triggers, YouTube XML helpers.
-- YouTube integration: RSS/XML feed ingestion; channel ID `UCQtl2NJ6-SnnsgMXpsV1K6w`. Hourly scheduled feed check (~xx:10); manual on-demand checks available. Wait-window extended so slow responses complete instead of false-timing out (verified ~11s).
-- Feed health inspection: query `net._http_response` for recent status codes/error messages; healthy = status 200 with channel ID present in content.
+- YouTube integration: RSS/XML feed ingestion; channel ID `UCQtl2NJ6-SnnsgMXpsV1K6w`. Hourly scheduled feed check (~xx:10); manual on-demand checks available. Wait-window extended so slow responses complete (verified ~11s).
+- Feed health inspection: query `net._http_response` for status codes/errors; healthy = 200 with channel ID in content.
 - Privilege inspection via system catalog; grants view name differs in this Postgres version.
 
 ## Open questions & assumptions
@@ -37,6 +38,6 @@
 - Assumed: AI tagging runs in-database or calls an external service; mechanism unconfirmed.
 - Unknown: whether frontend consumes DB functions via RPC; what `net_wait_response` serves; schemas for sermons, staff_comms, staff_slide.
 - E2E email delivery via `send-form-email` not yet verified with a real submission.
-- Admin UI for editing `form_notification_settings_portal123` assumed to exist; not independently confirmed.
-- Assumed: frontend renders the site banner from the (now existing) table; public-site banner styling unverified.
-- Class Pages admin screens and public `/classes/:slug` frontend pages not yet built/verified; storage bucket contents untested.
+- Admin UI for editing `form_notification_settings_portal123` assumed to exist; not confirmed.
+- Assumed: frontend renders the site banner from the table; banner styling unverified.
+- Class Pages admin screens and public `/classes/:slug` frontend pages not yet built/verified; storage bucket contents untested; week-level file attachment UI not yet built.
