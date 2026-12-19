@@ -42,16 +42,6 @@ const SOURCES = [
     url: '/resources',
   },
   {
-    type: 'devotional',
-    label: 'Daily Devotionals',
-    table: 'daily_devotionals_portal123',
-    select: 'id,title,subtitle,scripture_reference,content,devotional_date',
-    columns: ['title', 'subtitle', 'scripture_reference', 'content'],
-    titleField: 'title',
-    snippetField: 'content',
-    url: '/daily-devotionals',
-  },
-  {
     type: 'ministry',
     label: 'Ministries & Opportunities',
     table: 'ministries_portal123',

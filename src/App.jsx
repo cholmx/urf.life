@@ -27,7 +27,6 @@ const ClassRegistration = lazy(() => import('./pages/ClassRegistration'))
 const JoinRealm = lazy(() => import('./pages/JoinRealm'))
 const Rental = lazy(() => import('./pages/Rental'))
 const Resources = lazy(() => import('./pages/Resources'))
-const DailyDevotionals = lazy(() => import('./pages/DailyDevotionals'))
 const Search = lazy(() => import('./pages/Search'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Yellow = lazy(() => import('./pages/Yellow'))
@@ -140,7 +139,6 @@ const AnimatedRoutes = () => {
             <Route path="/give" element={<Give />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/resources" element={<Resources />} />
-            <Route path="/daily-devotionals" element={<DailyDevotionals />} />
             <Route path="/search" element={<Search />} />
             <Route path="/announcements" element={<Announcements />} />
             <Route path="/calendar" element={<PublicCalendar />} />
