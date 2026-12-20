@@ -160,7 +160,14 @@ export function buildHappeningsScript(items: Announcement[], today: string): str
   ];
   return groups
     .map(({ heading, match }) => {
-      const group = items.filter(match);
+      // Chronological by each item's next upcoming date (a recurring item
+      // sorts by its next session, not its first-ever one); an ongoing
+      // item with no date goes last. Array.sort is stable, so ties and
+      // dateless items keep their original relative order.
+      const group = items.filter(match)
+        .map(a => ({ a, next: getNextOccurrenceDate(a, today) }))
+        .sort((x, y) => (x.next ?? '9999-12-31').localeCompare(y.next ?? '9999-12-31'))
+        .map(({ a }) => a);
       return group.length ? `<h2>${heading}</h2>${group.map(renderItem).join('')}` : '';
     })
     .join('');

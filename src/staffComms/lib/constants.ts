@@ -70,7 +70,10 @@ export const DEFAULT_ANNOUNCEMENT = {
   needs_signup: false,
   signup_mode: 'none' as const,
   signup_sheet_config: null,
-  is_published: false,
+  // New happenings go live on save - staff shouldn't have to remember a
+  // separate publish step. Still a toggle in the form for anyone who wants
+  // to hold one back.
+  is_published: true,
   published_at: null as string | null,
   slide_made: false,
   status: 'approved' as const,

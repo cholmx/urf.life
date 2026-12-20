@@ -532,6 +532,17 @@ describe('buildHappeningsScript', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
+  it('orders each section chronologically by next occurrence, with dateless items last', () => {
+    const html = buildHappeningsScript([
+      makeAnnouncement({ title: 'Later Event', happening_type: 'event', event_date: '2026-12-27' }),
+      makeAnnouncement({ title: 'Ongoing Event', happening_type: 'event', event_date: null }),
+      makeAnnouncement({ title: 'Sooner Event', happening_type: 'event', event_date: '2026-12-24' }),
+    ], TODAY);
+    const pos = (t: string) => html.indexOf(t);
+    expect(pos('Sooner Event')).toBeLessThan(pos('Later Event'));
+    expect(pos('Later Event')).toBeLessThan(pos('Ongoing Event'));
+  });
+
   it('leaves out the heading for a section with nothing in it', () => {
     const html = buildHappeningsScript([makeAnnouncement({ title: 'Fall Fest', happening_type: 'event' })], TODAY);
     expect(html).toContain('<h2>Events</h2>');
