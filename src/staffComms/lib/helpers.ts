@@ -141,7 +141,15 @@ export function buildHappeningsScript(items: Announcement[], today: string): str
     // that's laid out. The literal space before the span keeps plain-text
     // copies (scriptHtmlToText) reading as "Title When · Where" on one
     // line instead of running the two together with no separator.
-    let html = `<h3>${escapeHtml(a.title)}`;
+    // Events and classes get a small type tag ahead of the title so they
+    // read as distinct from plain announcements at a glance. Plain
+    // announcements (and "general") stay untagged. The trailing space keeps
+    // plain-text copies (scriptHtmlToText) from running the tag and title
+    // together.
+    const typeTag = a.happening_type === 'event' ? 'Event' : a.happening_type === 'class' ? 'Class' : '';
+    let html = `<h3>`;
+    if (typeTag) html += `<span class="happening-type happening-type-${typeTag.toLowerCase()}">${typeTag}</span> `;
+    html += escapeHtml(a.title);
     if (whenWhere) html += ` <span class="happening-when">${escapeHtml(whenWhere)}</span>`;
     html += `</h3>`;
     if (description) html += scriptTextToHtml(description);

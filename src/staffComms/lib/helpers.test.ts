@@ -518,6 +518,17 @@ describe('buildHappeningsScript', () => {
     expect(html).toContain('Join us for food and fellowship.');
   });
 
+  it('tags events and classes with their type but leaves plain announcements untagged', () => {
+    const event = buildHappeningsScript([makeAnnouncement({ title: 'Fall Fest', happening_type: 'event' })], TODAY);
+    expect(event).toContain('<span class="happening-type happening-type-event">Event</span> Fall Fest');
+
+    const cls = buildHappeningsScript([makeAnnouncement({ title: 'Marriage Class', happening_type: 'class' })], TODAY);
+    expect(cls).toContain('<span class="happening-type happening-type-class">Class</span> Marriage Class');
+
+    const plain = buildHappeningsScript([makeAnnouncement({ title: 'Parking Update', happening_type: 'announcement' })], TODAY);
+    expect(plain).not.toContain('happening-type');
+  });
+
   it('prefers recurrence_label over the raw date for recurring items', () => {
     const a = makeAnnouncement({
       title: 'Wednesday Bible Study',
