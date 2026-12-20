@@ -129,7 +129,7 @@ export function buildHappeningsScript(items: Announcement[], today: string): str
   if (items.length === 0) {
     return scriptTextToHtml(`Nothing officially scheduled this week, but we'd still love to see you. Check urf.life for anything that might come up.`);
   }
-  const sections = items.map(a => {
+  const renderItem = (a: Announcement) => {
     const description = (a.flyer_text || a.short_version || '').trim();
     const whenWhere = [
       [happeningsWhenLabel(a, today), a.event_time ? formatTime12h(a.event_time) : ''].filter(Boolean).join(' · '),
@@ -141,22 +141,29 @@ export function buildHappeningsScript(items: Announcement[], today: string): str
     // that's laid out. The literal space before the span keeps plain-text
     // copies (scriptHtmlToText) reading as "Title When · Where" on one
     // line instead of running the two together with no separator.
-    // Events and classes get a small type tag ahead of the title so they
-    // read as distinct from plain announcements at a glance. Plain
-    // announcements (and "general") stay untagged. The trailing space keeps
-    // plain-text copies (scriptHtmlToText) from running the tag and title
-    // together.
-    const typeTag = a.happening_type === 'event' ? 'Event' : a.happening_type === 'class' ? 'Class' : '';
-    let html = `<h3>`;
-    if (typeTag) html += `<span class="happening-type happening-type-${typeTag.toLowerCase()}">${typeTag}</span> `;
-    html += escapeHtml(a.title);
+    let html = `<h3>${escapeHtml(a.title)}`;
     if (whenWhere) html += ` <span class="happening-when">${escapeHtml(whenWhere)}</span>`;
     html += `</h3>`;
     if (description) html += scriptTextToHtml(description);
     if (a.link) html += `<p><a href="${escapeHtml(a.link)}" target="_blank" rel="noopener noreferrer">Register Here</a></p>`;
     return html;
-  });
-  return sections.join('');
+  };
+
+  // Events and classes each get their own headed section so they read as
+  // distinct from plain announcements; everything else (announcement,
+  // general) falls under Announcements. Original order is kept within each
+  // section, and a section with nothing in it is left out entirely.
+  const groups: { heading: string; match: (a: Announcement) => boolean }[] = [
+    { heading: 'Events', match: a => a.happening_type === 'event' },
+    { heading: 'Classes', match: a => a.happening_type === 'class' },
+    { heading: 'Announcements', match: a => a.happening_type !== 'event' && a.happening_type !== 'class' },
+  ];
+  return groups
+    .map(({ heading, match }) => {
+      const group = items.filter(match);
+      return group.length ? `<h2>${heading}</h2>${group.map(renderItem).join('')}` : '';
+    })
+    .join('');
 }
 
 export function isMonthlyActive(a: Announcement, today: string): boolean {

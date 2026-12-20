@@ -518,15 +518,25 @@ describe('buildHappeningsScript', () => {
     expect(html).toContain('Join us for food and fellowship.');
   });
 
-  it('tags events and classes with their type but leaves plain announcements untagged', () => {
-    const event = buildHappeningsScript([makeAnnouncement({ title: 'Fall Fest', happening_type: 'event' })], TODAY);
-    expect(event).toContain('<span class="happening-type happening-type-event">Event</span> Fall Fest');
+  it('groups events, classes, and announcements under their own headings in that order, keeping original order within each', () => {
+    const html = buildHappeningsScript([
+      makeAnnouncement({ title: 'Parking Update', happening_type: 'announcement' }),
+      makeAnnouncement({ title: 'Marriage Class', happening_type: 'class' }),
+      makeAnnouncement({ title: 'Fall Fest', happening_type: 'event' }),
+      makeAnnouncement({ title: 'Men\'s Breakfast', happening_type: 'event' }),
+      makeAnnouncement({ title: 'Office Hours', happening_type: 'general' }),
+    ], TODAY);
+    const order = ['<h2>Events</h2>', 'Fall Fest', 'Men\'s Breakfast', '<h2>Classes</h2>', 'Marriage Class', '<h2>Announcements</h2>', 'Parking Update', 'Office Hours'];
+    const positions = order.map(t => html.indexOf(t));
+    expect(positions.every(p => p >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
 
-    const cls = buildHappeningsScript([makeAnnouncement({ title: 'Marriage Class', happening_type: 'class' })], TODAY);
-    expect(cls).toContain('<span class="happening-type happening-type-class">Class</span> Marriage Class');
-
-    const plain = buildHappeningsScript([makeAnnouncement({ title: 'Parking Update', happening_type: 'announcement' })], TODAY);
-    expect(plain).not.toContain('happening-type');
+  it('leaves out the heading for a section with nothing in it', () => {
+    const html = buildHappeningsScript([makeAnnouncement({ title: 'Fall Fest', happening_type: 'event' })], TODAY);
+    expect(html).toContain('<h2>Events</h2>');
+    expect(html).not.toContain('<h2>Classes</h2>');
+    expect(html).not.toContain('<h2>Announcements</h2>');
   });
 
   it('prefers recurrence_label over the raw date for recurring items', () => {

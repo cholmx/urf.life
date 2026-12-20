@@ -363,25 +363,24 @@
   font-weight: 700;
   letter-spacing: 0;
 }
-/* Small pill ahead of the title marking an Event or Class (plain
-   announcements get none) - the h3's flex layout above keeps it on the
-   same baseline as the title. */
-.happenings-script h3 .happening-type {
+/* Section headings (Events / Classes / Announcements) - smaller and
+   quieter than the item titles beneath them. */
+.happenings-script h2 {
   font-family: 'Inter Tight', sans-serif;
-  font-size: 0.55em;
+  font-size: 0.8em;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 0.2em 0.7em;
-  border-radius: 999px;
-  align-self: center;
-  color: #fff;
+  color: #5B8B75 !important;
+  margin: 2.2em 0 0.8em;
+  padding-bottom: 0.5em;
+  border-bottom: 2px solid #E4DCC8;
 }
-.happenings-script h3 .happening-type-event {
-  background: #C65D3B;
+.happenings-script h2:first-child {
+  margin-top: 0;
 }
-.happenings-script h3 .happening-type-class {
-  background: #5B8B75;
+.happenings-script h2 + h3:not(:first-child) {
+  margin-top: 0;
 }
 .happenings-script strong {
   font-weight: 700;
