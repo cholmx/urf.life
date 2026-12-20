@@ -28,7 +28,13 @@ export function HappeningsTab({ announcements, today }: HappeningsTabProps) {
   const [loadingNote, setLoadingNote] = useState(true);
   const [copied, copy] = useCopyToClipboard();
 
-  const active = announcements.filter(a => isHappeningsActive(a, today));
+  // Must match the public page's own query (.eq('is_published', true)) or
+  // this "live" preview lies - an unpublished draft that's marked Show in
+  // Happenings would show up here looking exactly like everything else,
+  // while the public page correctly leaves it out, so staff looking at a
+  // complete-looking preview here would have no way to notice something
+  // they added isn't actually live.
+  const active = announcements.filter(a => a.is_published && isHappeningsActive(a, today));
   const assembledHtml = useMemo(() => buildHappeningsScript(active, today), [active, today]);
 
   // Recurring items' Description is free text staff wrote once (often for
