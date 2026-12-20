@@ -26,7 +26,8 @@
 - Security pattern: DB functions run elevated internally but executable only by authenticated staff; public visitor role strictly read-only — explicit tightening grants added to every new table (DB defaults grant broad public write).
 - Class Pages (migration `20261218120000`): tables for classes (staff-chosen slug), weeks, downloadable files + public storage bucket. Unlisted classes viewable by link. Cascading deletes (class → weeks/files). Staff can reorder download files.
 - Migration `20261220100000_add_week_level_files.sql`: download files can attach to a specific week (e.g., per-week worksheet) instead of only class-level; unattached files still show on class main page unchanged; week deletion cascades to its files; access rules unchanged (public read, staff write).
-- Applied migrations: slide background accent colors, site banner table, class pages tables, week-level files.
+- Staff announcements (`staff_announcements_portal123`) of type "Class" can link to a Class Page via optional `class_page_id` FK (`ON DELETE SET NULL` — announcement survives class deletion, just loses the link). Class cards can show sign-up buttons plus a "View Class Content" link to `/classes/:slug`. Applied and verified; access rules unchanged.
+- Applied migrations: slide background accent colors, site banner table, class pages tables, week-level files, announcement→class page link.
 - Apply pending migrations before investigating missing functions.
 - Public DB functions include: `ai_tag_untagged_sermons`, `import_youtube_videos`, `parse_sermon_title`, `request_youtube_feed_check`, `sermon_text_to_paragraphs`, `split_sermon_description`, staff_comms/staff_slide timestamp triggers, YouTube XML helpers.
 - YouTube integration: RSS/XML feed ingestion; channel ID `UCQtl2NJ6-SnnsgMXpsV1K6w`. Hourly scheduled feed check (~xx:10); manual on-demand checks available. Wait-window extended so slow responses complete (verified ~11s).
@@ -40,4 +41,4 @@
 - E2E email delivery via `send-form-email` not yet verified with a real submission.
 - Admin UI for editing `form_notification_settings_portal123` assumed to exist; not confirmed.
 - Assumed: frontend renders the site banner from the table; banner styling unverified.
-- Class Pages admin screens and public `/classes/:slug` frontend pages not yet built/verified; storage bucket contents untested; week-level file attachment UI not yet built.
+- Class Pages admin screens and public `/classes/:slug` frontend pages not yet built/verified; storage bucket contents untested; week-level file attachment UI not yet built; admin UI for linking Class announcements to class pages not yet built.
