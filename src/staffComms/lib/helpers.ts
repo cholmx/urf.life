@@ -125,7 +125,12 @@ function happeningsWhenLabel(a: Announcement, today: string): string {
 // the item is what goes out. Shared by the admin Happenings tab's live
 // preview and the public /announcements page's live render, so both
 // always show exactly the same thing with no separate build/save step.
-export function buildHappeningsScript(items: Announcement[], today: string): string {
+//
+// classPageSlugs maps a Class Page id to its URL slug - a class announcement
+// linked to one (class_page_id) gets a "View Class Content" link under its
+// Register Here link. Optional: omitted, or an id with no match (e.g. the
+// page was deleted), simply means no such link.
+export function buildHappeningsScript(items: Announcement[], today: string, classPageSlugs: Record<string, string> = {}): string {
   if (items.length === 0) {
     return scriptTextToHtml(`Nothing officially scheduled this week, but we'd still love to see you. Check urf.life for anything that might come up.`);
   }
@@ -146,6 +151,8 @@ export function buildHappeningsScript(items: Announcement[], today: string): str
     html += `</h3>`;
     if (description) html += scriptTextToHtml(description);
     if (a.link) html += `<p><a href="${escapeHtml(a.link)}" target="_blank" rel="noopener noreferrer">Register Here</a></p>`;
+    const classSlug = a.class_page_id ? classPageSlugs[a.class_page_id] : null;
+    if (classSlug) html += `<p><a href="/#/classes/${escapeHtml(classSlug)}">View Class Content</a></p>`;
     return html;
   };
 

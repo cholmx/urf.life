@@ -6,6 +6,7 @@ import { getNextOccurrenceDate } from '../../lib/calendar-grid';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { supabase } from '../../lib/supabase';
 import { sanitizeHtml } from '../../../utils/sanitizeHtml';
+import { getClassPages } from '../../../services/classPagesService';
 import { Radio, AlertTriangle } from 'lucide-react';
 import type { Announcement } from '../../types';
 import { ScriptEditor } from './ScriptEditor';
@@ -35,7 +36,13 @@ export function HappeningsTab({ announcements, today }: HappeningsTabProps) {
   // complete-looking preview here would have no way to notice something
   // they added isn't actually live.
   const active = announcements.filter(a => a.is_published && isHappeningsActive(a, today));
-  const assembledHtml = useMemo(() => buildHappeningsScript(active, today), [active, today]);
+  const [classPageSlugs, setClassPageSlugs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    getClassPages()
+      .then((pages: { id: string; slug: string }[]) => setClassPageSlugs(Object.fromEntries(pages.map(p => [p.id, p.slug]))))
+      .catch(() => {});
+  }, []);
+  const assembledHtml = useMemo(() => buildHappeningsScript(active, today, classPageSlugs), [active, today, classPageSlugs]);
 
   // Recurring items' Description is free text staff wrote once (often for
   // a specific past occurrence, e.g. "join us this Thursday the 4th") -

@@ -543,6 +543,18 @@ describe('buildHappeningsScript', () => {
     expect(pos('Later Event')).toBeLessThan(pos('Ongoing Event'));
   });
 
+  it('adds a View Class Content link for a class linked to a Class Page, and only then', () => {
+    const linked = makeAnnouncement({ title: 'Marriage Class', happening_type: 'class', class_page_id: 'cp1' });
+    const unlinked = makeAnnouncement({ title: 'Other Class', happening_type: 'class', class_page_id: null });
+    const html = buildHappeningsScript([linked, unlinked], TODAY, { cp1: 'marriage-class' });
+    expect(html).toContain('<a href="/#/classes/marriage-class">View Class Content</a>');
+    expect(html.match(/View Class Content/g)).toHaveLength(1);
+
+    // A deleted/unknown page id, or no slug map at all, means no link.
+    expect(buildHappeningsScript([linked], TODAY, {})).not.toContain('View Class Content');
+    expect(buildHappeningsScript([linked], TODAY)).not.toContain('View Class Content');
+  });
+
   it('leaves out the heading for a section with nothing in it', () => {
     const html = buildHappeningsScript([makeAnnouncement({ title: 'Fall Fest', happening_type: 'event' })], TODAY);
     expect(html).toContain('<h2>Events</h2>');

@@ -10,6 +10,7 @@ import supabase from '../lib/supabase';
 import {formatDate,getTodayDateString} from '../utils/dateFormat';
 import {ensureScriptHtml} from '../lib/textToHtml';
 import {sanitizeHtml} from '../utils/sanitizeHtml';
+import {getClassPages} from '../services/classPagesService';
 import {getWeekStartDate,isHappeningsActive,buildHappeningsScript} from '../staffComms/lib/helpers';
 
 const Announcements=()=> {
@@ -39,7 +40,13 @@ const Announcements=()=> {
         .eq('show_in_happenings',true);
       if (itemsError) throw itemsError;
       const active=(items || []).filter(a=> isHappeningsActive(a,today));
-      const assembledHtml=buildHappeningsScript(active,today);
+      // Class announcements linked to a Class Page get a "View Class
+      // Content" link - a failed lookup just means no such links, never a
+      // failed page.
+      const classPageSlugs=await getClassPages()
+        .then(pages=> Object.fromEntries(pages.map(p=> [p.id,p.slug])))
+        .catch(()=> ({}));
+      const assembledHtml=buildHappeningsScript(active,today,classPageSlugs);
 
       // The Weekly Note is the one piece staff actually write and save -
       // only shown if they've written one for this exact week, no
