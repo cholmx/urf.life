@@ -134,12 +134,12 @@ const AdminSiteBanner = () => {
     <div className="space-y-6">
       <h2 className="text-2xl text-text-primary">Site Banner</h2>
       <p className="text-sm text-text-light">
-        A yellow notice bar shown at the top of every public page. Turn it off (or set start and stop dates) to take it down without losing the text you've drafted.
+        A red notice bar shown at the top of every public page. Turn it off (or set start and stop dates) to take it down without losing the text you've drafted.
       </p>
 
       <div className="admin-card space-y-4 max-w-3xl">
         <div>
-          <label className="admin-label">Message <span className="text-text-light font-normal">(shown in a yellow bar at the top of every page, {BANNER_MESSAGE_MAX} characters at most)</span></label>
+          <label className="admin-label">Message <span className="text-text-light font-normal">(shown in a red bar at the top of every page, {BANNER_MESSAGE_MAX} characters at most)</span></label>
           <input
             type="text"
             value={message}
@@ -168,7 +168,7 @@ const AdminSiteBanner = () => {
           </div>
           {previewing ? (
             <div
-              className="admin-input min-h-[10rem] bg-[#FFD84D] text-text-primary [&_p]:mt-2 [&_h4]:font-bold [&_h4]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mt-2 [&_a]:font-bold [&_a]:underline"
+              className="admin-input min-h-[10rem] bg-brand-red text-white [&_p]:mt-2 [&_h4]:font-bold [&_h4]:mt-3 [&_h4]:!text-white [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mt-2 [&_a]:font-bold [&_a]:underline [&_a]:!text-white"
               dangerouslySetInnerHTML={{ __html: renderBannerDetails(details) || '<p>Nothing to preview yet.</p>' }}
             />
           ) : (

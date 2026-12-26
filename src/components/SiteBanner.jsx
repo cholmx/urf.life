@@ -37,14 +37,14 @@ const SiteBanner = () => {
   const detailsHtml = renderBannerDetails(banner.details);
 
   return (
-    <div className="bg-[#FFD84D] text-text-primary text-sm relative z-10">
+    <div className="bg-brand-red text-white text-sm relative z-10">
       <div className="text-center px-4 py-2.5 flex items-center justify-center gap-2 flex-wrap">
         <span className="font-medium">{banner.message}</span>
         {link && (
           <a
             href={bannerHref(link)}
             {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            className="font-bold underline underline-offset-2 hover:no-underline"
+            className="font-bold underline underline-offset-2 hover:no-underline !text-white"
           >
             {banner.link_label?.trim() || 'Learn more'}
           </a>
@@ -55,7 +55,7 @@ const SiteBanner = () => {
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-label={open ? 'Hide details' : 'Show details'}
-            className="p-1 rounded-full hover:bg-black/10 transition-colors"
+            className="p-1 rounded-full hover:bg-white/15 transition-colors"
           >
             <SafeIcon icon={FiChevronDown} className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
@@ -63,7 +63,7 @@ const SiteBanner = () => {
       </div>
       {detailsHtml && open && (
         <div
-          className="max-w-3xl mx-auto px-6 pb-4 pt-1 text-left border-t border-black/10 [&_p]:mt-2 [&_h4]:font-bold [&_h4]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mt-2 [&_a]:font-bold [&_a]:underline"
+          className="max-w-3xl mx-auto px-6 pb-4 pt-1 text-left border-t border-white/25 [&_p]:mt-2 [&_h4]:font-bold [&_h4]:mt-3 [&_h4]:!text-white [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mt-2 [&_a]:font-bold [&_a]:underline [&_a]:!text-white"
           dangerouslySetInnerHTML={{ __html: detailsHtml }}
         />
       )}
