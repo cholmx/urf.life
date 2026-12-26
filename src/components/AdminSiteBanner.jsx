@@ -168,7 +168,7 @@ const AdminSiteBanner = () => {
           </div>
           {previewing ? (
             <div
-              className="admin-input min-h-[10rem] bg-brand-red text-white [&_p]:mt-2 [&_h4]:font-bold [&_h4]:mt-3 [&_h4]:!text-white [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mt-2 [&_a]:font-bold [&_a]:underline [&_a]:!text-white"
+              className="admin-input min-h-[10rem] bg-brand-red text-white [&_*]:!text-white [&_p]:mt-2 [&_h4]:font-bold [&_h4]:mt-3 [&_h4]:!text-white [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mt-2 [&_a]:font-bold [&_a]:underline [&_a]:!text-white"
               dangerouslySetInnerHTML={{ __html: renderBannerDetails(details) || '<p>Nothing to preview yet.</p>' }}
             />
           ) : (

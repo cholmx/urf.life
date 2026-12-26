@@ -37,7 +37,7 @@ const SiteBanner = () => {
   const detailsHtml = renderBannerDetails(banner.details);
 
   return (
-    <div className="bg-brand-red text-white text-sm relative z-10">
+    <div className="bg-brand-red text-white [&_*]:!text-white text-sm relative z-10">
       <div className="text-center px-4 py-2.5 flex items-center justify-center gap-2 flex-wrap">
         <span className="font-medium">{banner.message}</span>
         {link && (
